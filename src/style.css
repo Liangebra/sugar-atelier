@@ -67,11 +67,11 @@ body.drawing #world-wrap{pointer-events:auto;z-index:3}body.drawing #world{touch
 /* The editorial long-read begins with a real, opaque navigation bar. The 3D
    gallery keeps its existing open, fading header. No changes to renderer. */
 .header{border-bottom:1px solid transparent}
-body[data-header-mode="editorial"] .header{background:#fffaf3;border-bottom-color:#cfc2b2;box-shadow:0 3px 12px #38261609;pointer-events:auto}
-body[data-header-mode="editorial"] .header nav a{color:#292522}
+body[data-header-mode="editorial"] .header{background:#263e4c;border-bottom-color:#182f3d;box-shadow:0 3px 12px #182f3d20;pointer-events:auto;color:#fffaf3;--accent:#ffc46b}
+body[data-header-mode="editorial"] .header nav a{color:#fffaf3}
 body[data-header-mode="editorial"] .header nav a:hover{border-bottom-color:var(--accent)}
 body[data-header-mode="editorial"] .header nav a:focus-visible{outline-offset:2px}
-@media(max-width:700px){body[data-header-mode="editorial"] .header{background:#fffaf3;border-bottom-color:#cfc2b2}body[data-header-mode="editorial"] .header nav{min-width:0}.brand-editorial,.editorial-section{scroll-margin-top:96px}}
+@media(max-width:700px){body[data-header-mode="editorial"] .header{background:#263e4c;border-bottom-color:#182f3d}body[data-header-mode="editorial"] .header nav{min-width:0}.brand-editorial,.editorial-section{scroll-margin-top:96px}}
 
 /* Small editorial gestures: no layout shift, no JavaScript, no extra render pass. */
 .header nav a,.header nav a[aria-current],body[data-header-mode="editorial"] .header nav a:hover{position:relative;border-bottom-color:transparent;transition:color .22s ease,transform .22s ease}
@@ -88,3 +88,10 @@ body[data-header-mode="editorial"] .header nav a:focus-visible{outline-offset:2p
 }
 .header nav a:active{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.header nav a,.header nav a::after,.header-cta,.header-cta span{transition:none!important;animation:none!important}.header nav a:hover,.header-cta:hover,.header-cta:hover span{transform:none}}
+
+/* Deep slate-blue navigation is distinct from the cream editorial canvas. */
+body[data-header-mode="editorial"] .header .brand svg{color:#ffc46b}
+body[data-header-mode="editorial"] .header-cta{background:#f5c27e;color:#263e4c}
+body[data-header-mode="editorial"] .header-cta:hover,body[data-header-mode="editorial"] .header-cta:focus-visible{background:#ffda9c;color:#182f3d}
+body[data-header-mode="editorial"] .header nav a:focus-visible{color:#ffc46b;outline-color:#ffc46b}
+body[data-header-mode="editorial"] .header a:focus-visible{outline-color:#ffc46b}
