@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/><meta name="theme-color" content="#f4e8d6"/><meta name="description" content="智绘糖艺：在一滴糖里探索非遗、亲子陪伴与想象力。"/><title>智绘糖艺 — 一滴糖里的世界</title></head>
+<body><main id="experience"><canvas id="world" aria-label="互动三维糖画艺术世界"></canvas>
+<header><a class="brand" href="#drop" aria-label="返回首页"><span class="mark">糖</span><span>智绘糖艺<small>SUGAR ATELIER</small></span></a><button id="sound" aria-pressed="false" aria-label="开启环境音">声音 / OFF</button></header>
+<aside id="story" aria-live="polite"><div id="chapter"></div><h1 id="heading"></h1><p id="sub"></p><p id="description"></p><button id="primary"></button></aside>
+<div id="studio" hidden><span>糖画创作台</span><div class="tools"><button data-shape="butterfly">蝴蝶</button><button data-shape="fish">小鱼</button><button data-shape="star">星星</button><button id="draw" aria-pressed="false">自由绘制</button><button id="clear">清空</button><button id="save">保存作品</button></div><small>选择图案或开启自由绘制，在糖画盘上拖动。</small></div>
+<div id="notice" role="status"></div>
+<nav id="chapters" aria-label="章节导航"></nav><footer><span>一滴糖里的世界 / A WORLD IN A DROP</span><div><button id="prev" aria-label="上一章">←</button><button id="next" aria-label="下一章">→</button></div></footer>
+<div id="fallback" hidden><h2>一滴糖里的世界</h2><p>当前浏览器无法启用 WebGL。你仍可使用章节导航阅读品牌故事。</p></div>
+</main><script type="module" src="/src/main.js"></script></body></html>
