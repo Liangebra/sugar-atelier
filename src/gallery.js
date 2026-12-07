@@ -8,10 +8,10 @@ import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
 import {makeFusion} from './fusion.js';
 import {guidePose,familyPose} from './storyboard.js';
 import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
-const C={white:0xfff7ed,plaster:0xfff0e2,cream:0xffe8a4,peach:0xffadad,coral:0xf56868,mint:0x73d6ac,leaf:0x43b88b,blue:0x7bc9f6,lilac:0xb9a3ee,wood:0xdca781,skin:0xffc7aa,hair:0x51352f,ink:0x34272c,amber:0xffb126};
+const C={white:0xfff5e7,plaster:0xf6d4ae,cream:0xffe8c5,peach:0xff9b72,coral:0xe95c31,mint:0x7eaf69,leaf:0x4d8b4e,blue:0x68c1f5,lilac:0xe8c6a2,wood:0xc7905b,skin:0xffcda2,hair:0x503025,ink:0x29201d,amber:0xffa514};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
-const gold=new T.MeshPhysicalMaterial({color:0xf09b1b,roughness:.15,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xd66c0c),attenuationDistance:.42,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
-const amber=new T.MeshPhysicalMaterial({color:0xffb52e,roughness:.10,ior:1.46,transmission:.76,thickness:.70,attenuationColor:new T.Color(0xda6e0b),attenuationDistance:.80,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.55});
+const gold=new T.MeshPhysicalMaterial({color:0xff9609,roughness:.12,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xe77902),attenuationDistance:.78,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
+const amber=new T.MeshPhysicalMaterial({color:0xffa113,roughness:.075,ior:1.46,transmission:.76,thickness:.70,attenuationColor:new T.Color(0xff8d04),attenuationDistance:1.10,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.55});
 const dark=new T.MeshStandardMaterial({color:C.ink,roughness:.6});
 const mat=c=>typeof c==='number'?clay(c):c;
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -45,7 +45,7 @@ function branch(p,x,y,z,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);tube(g,
 function pedestal(p,x,z,r=.7,h=.8,col=C.plaster){const g=group(p,x,0,z);cyl(g,col,0,h*.5,0,r,h);cyl(g,C.cream,0,h+.035,0,r*1.01,.07);return {g,y:h+.07}}
 const skinMat=new T.MeshPhysicalMaterial({color:C.skin,roughness:.72,sheen:.28,sheenColor:new T.Color(0xffcab5),sheenRoughness:.85,envMapIntensity:.27});
 const hairMat=new T.MeshPhysicalMaterial({color:0x49322c,roughness:.67,sheen:.17,sheenColor:new T.Color(0x9a6b56),envMapIntensity:.25});
-const lipMat=clay(0xb65158),blushMat=new T.MeshStandardMaterial({color:0xf58c93,roughness:.92,transparent:true,opacity:.76,depthWrite:false});
+const lipMat=clay(0xa85a38);
 function person(p,x,y,z,s,{child=false,shirt=C.mint,hair='short',seated=false}={}){
  const g=group(p,x,y,z);g.scale.setScalar(s);const hip=seated?.32:.48,shoulder=seated?.88:1.15,headY=shoulder+(child?.45:.44);
  const garment=mesh(g,garmentGeometry(seated),shirt);garment.scale.x=child?1.08:1.03;
@@ -55,25 +55,23 @@ function person(p,x,y,z,s,{child=false,shirt=C.mint,hair='short',seated=false}={
  box(g,0xe4c8a7,0,hip+.12,.279,.21,.13,.035,.03);
  for(const sign of [-1,1]){tube(g,[[sign*.14,shoulder+.045,.12],[sign*.15,shoulder-.1,.231],[sign*.15,hip+.44,.265]],.031,C.wood);ball(g,C.wood,sign*.14,hip+.43,.28,.025,.025,.014);tube(g,[[sign*.19,hip+.05,.275],[sign*.19,hip+.20,.280],[sign*.19,hip+.35,.275]],.008,0xc9aa8d)}
  ball(g,skinMat,0,headY-.335,0,.125,.155,.13);
- const head=group(g,0,headY,0);head.scale.setScalar(child?1.23:1.11);mesh(head,faceGeometry(child),skinMat);mesh(head,hairGeometry(hair==='bun'),hairMat);const eyes=[];
+ const head=group(g,0,headY,0);head.scale.setScalar(child?1.26:1.14);mesh(head,faceGeometry(child),skinMat);mesh(head,hairGeometry(hair==='bun'),hairMat);const eyes=[];
  for(const sign of [-1,1]){
   // Glossy flattened bead eyes, softly rounded cheeks, and a blink rig.
-  const eye=group(head,sign*(child?.139:.127),.012,.309);eyes.push(eye);
-  ball(eye,dark,0,0,.009,child?.054:.046,child?.067:.057,.026,false);
+  const eye=group(head,sign*(child?.151:.140),.008,child?.348:.342);eyes.push(eye);
+  ball(eye,dark,0,0,.009,child?.050:.045,child?.063:.055,.024,false);
   ball(eye,C.white,-.016,.023,.032,.015,.017,.007,false);
   ball(eye,C.white,.014,-.019,.033,.006,.007,.004,false);
-  tube(head,[[sign*.081,.118,.307],[sign*.139,.137,.302],[sign*.193,.118,.281]],.012,hairMat);
-  const cheek=ball(head,blushMat,sign*.235,-.105,.301,.077,.047,.018,false);cheek.rotation.y=sign*.32;
-  ball(head,0xf2a294,sign*.381,-.014,.032,.035,.052,.034,false);
+  tube(head,[[sign*.091,.115,.349],[sign*.145,.128,.338],[sign*.199,.113,.319]],.012,hairMat);
+  // No blush or separate cheek disks: the rounded skin surface carries its own soft shadows.
  }
- tube(head,[[-.062,-.145,.301],[-.033,-.170,.324],[0,-.178,.331],[.033,-.170,.324],[.062,-.145,.301]],.014,lipMat);
- tube(head,[[-.025,-.183,.322],[0,-.190,.324],[.025,-.183,.322]],.008,0xffa99d);
+ tube(head,[[-.067,-.139,.352],[-.035,-.162,.354],[0,-.169,.355],[.035,-.162,.354],[.067,-.139,.352]],.012,lipMat);
  // Three broad sculpted locks instead of a row of equal cylindrical strands.
  for(let i=0;i<3;i++){const v=(i-1)*.14,lock=ball(head,hairMat,v+.026,.286,.240,.112,.168,.107);lock.rotation.z=-.43+i*.12;
   const pts=[[v-.026,.382,.254],[v+.034,.313,.339],[v+.068,.237,.313]];tube(head,pts,.006,0x80574a)}
 
  if(hair==='bun'){for(let i=0;i<5;i++){const xx=-.17+i*.069;tube(head,[[xx,.43,-.32],[xx+.025,.57,-.20],[xx+.04,.49,-.028]],.037,hairMat)}const bow=group(head,.19,.45,-.12);for(const sign of [-1,1]){const l=ball(bow,C.coral,sign*.105,0,0,.118,.074,.066);l.rotation.z=sign*.45}ball(bow,C.peach,0,0,.04,.05)}
- else if(child){const cap=ball(head,C.blue,0,.38,-.055,.423,.149,.34);cap.rotation.z=-.12;const brim=ball(head,C.blue,.06,.32,.235,.326,.047,.185);brim.rotation.z=-.10;tube(head,[[-.32,.387,-.025],[-.16,.477,.10],[.06,.485,.12],[.29,.40,.045]],.010,0x519bd8);ball(head,C.cream,.23,.405,.19,.044,.044,.028)}
+ else if(child){const cap=ball(head,C.cream,0,.38,-.055,.423,.149,.34);cap.rotation.z=-.12;const brim=ball(head,C.cream,.06,.32,.235,.326,.047,.185);brim.rotation.z=-.10;tube(head,[[-.32,.387,-.025],[-.16,.477,.10],[.06,.485,.12],[.29,.40,.045]],.010,0xc6a67d);ball(head,C.wood,.23,.405,.19,.036,.036,.025)}
  const hands=[];for(const sign of [-1,1]){const arm=group(g,sign*.32,shoulder-.23,.09);tube(arm,[[0,0,0],[sign*.08,-.16,.11],[sign*.035,-.27,.28]],.105,shirt);const hand=mesh(arm,handGeometry(),skinMat,sign*.035,-.27,.30);hand.rotation.z=sign*.22;hand.scale.setScalar(child?1.04:1);hands.push({arm,sign})}
  return {g,head,hands,update(t,role='',arrival=1){const pose=familyPose(t,role,arrival);head.rotation.y=pose.yaw+.065*Math.sin(t*.75);head.rotation.x=pose.pitch;head.rotation.z=pose.tilt+.025*Math.sin(t*.8);const blink=1-.92*Math.exp(-Math.pow(((t+z*.31+4.2)%5.6-2.8)/.105,2));for(const eye of eyes)eye.scale.y=blink;for(const {arm,sign} of hands){const reach=role==='guide'?(sign===1?pose.reach:0):(role==='adult'&&sign===1||role==='child'&&sign===-1?pose.reach:0);arm.rotation.x=-reach+.065*Math.sin(t*.9+sign*.7);arm.rotation.z=role==='guide'&&sign===1?.30*reach:0}}}
 }
@@ -98,16 +96,16 @@ function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=
 export const stations=[0,-18,-36,-54,-72];
 export function buildGallery(scene,{seed=1}={}){
  const rooms=[],updates=[],objects=[],tactile=[],phase=sessionPhase(seed);let sugarFlow,contactDepth=0,guide,guideLean=0;const floor=mesh(scene,new T.PlaneGeometry(30,120),C.white,0,-.015,-35,false);floor.rotation.x=-Math.PI/2;
- for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xffeddb,0xd7f4e5,0xffe0da,0xd9efff,0xffebdc][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
+ for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xffe2bd,0xffe9c7,0xffdcb7,0xb8e1fa,0xffe1c0][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
  // One thin floor inlay continues the opening sugar trail through the museum.
  // Keep it beneath the sightline and outside the interactive drawing surface.
  for(let i=0;i<4;i++){const p=rooms[i],line=tube(p,[[i===0?2.8:0,.045,-4],[.78,.045,-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,clay(0xe9a55b));line.castShadow=false;}
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
  {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
- const visitor=person(p,-.12,0,1.40,1.22,{child:true,shirt:C.coral,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
+ const visitor=person(p,-.12,0,1.40,1.22,{child:true,shirt:C.cream,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
  branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
- {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04,C.lilac);const fbase=pedestal(p,4.15,-.75,.65,.72,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
+ {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04,C.plaster);const fbase=pedestal(p,4.15,-.75,.65,.72,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
  const high=pedestal(p,3.05,-2.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.65,C.coral);floral.rotation.z=.22;for(const pet of floral.children.slice(0,5)){const controller=makeTactile(pet);pet.userData.tactile=controller;tactile.push(controller)}updates[1].push((t,dt,state)=>{contactDepth=0;for(const item of tactile)contactDepth=Math.max(contactDepth,item.update(dt,state.reduced));floral.rotation.z=.22+.025*Math.sin(t*.8+phase)});
  const stand=pedestal(p,-.15,-2.8,.48,.55,C.peach);branch(stand.g,0,stand.y,0,.72);}
  // 03 Workshop: a real drawable plate on the table, with two sculpted people.
@@ -115,14 +113,14 @@ export function buildGallery(scene,{seed=1}={}){
  {const p=objects[2],table=group(p,2.35,0,0);for(const side of [-1,1])for(const zz of [-.92,.92])box(table,C.wood,side*1.68,.54,zz,.20,1.08,.20,.08);box(table,C.peach,0,1.02,0,3.85,.27,2.67,.13);box(table,C.cream,0,1.26,0,4.08,.19,2.92,.13);
  const tray=group(table,0,1.07,.10);cyl(tray,C.white,0,.34,0,1.44,.19);const rim=torus(tray,C.wood,0,.455,0,1.39,.038);rim.rotation.x=Math.PI/2;
  artGroup=group(tray,0,0,0);artGroup.scale.set(.68,1,.68);art=createDrawing(artGroup);art.template('butterfly');
- const mom=person(table,-.96,.22,-1.23,1.52,{shirt:C.coral,hair:'bun'});mom.g.rotation.y=.22;mom.g.rotation.x=.085;const child=person(table,.87,.48,-1.21,1.12,{child:true,shirt:C.blue});child.g.rotation.y=-.23;child.g.rotation.x=.09;box(table,C.mint,.78,.22,-1.23,.72,.43,.72,.12);updates[2].push(t=>{mom.update(t,'adult');child.update(t+.3,'child')});
+ const mom=person(table,-.96,.22,-1.23,1.52,{shirt:C.cream,hair:'bun'});mom.g.rotation.y=.22;mom.g.rotation.x=.085;const child=person(table,.87,.48,-1.21,1.12,{child:true,shirt:C.mint});child.g.rotation.y=-.23;child.g.rotation.x=.09;box(table,C.mint,.78,.22,-1.23,.72,.43,.72,.12);updates[2].push(t=>{mom.update(t,'adult');child.update(t+.3,'child')});
  const pot=group(table,1.61,1.36,.49);cyl(pot,C.peach,0,.19,0,.20,.38);for(let i=0;i<5;i++){const tool=cyl(pot,C.wood,(i-2)*.049,.47,0,.017,.65);tool.rotation.z=(i-2)*.12}
  const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;sugarFlow=makeSugarFlow(table,gold);sugarFlow.mesh.userData.sugarFlow=true;bowl.userData.sugarFlow=true;const fusion=makeFusion(table,gold);fusion.mesh.position.set(-1.12,1.51,.34);updates[2].push((t,dt,state)=>{spoon.position.y=1.87+.065*Math.sin(t*.9+phase);sugarFlow.update(t,dt,spoon.position.y,state.reduced);fusion.update(t,dt,sugarFlow.strand.impulse,state.reduced)});}
  // 04 Digital world: a continuous deforming body, not a rigid spinning model.
  let dragon;
  {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt,state)=>dragon.update(t,dt,state.awakening,state.reduced));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
  // 05 Memory: a warm sculpted family scene inside a clear amber-tinted dome.
- {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.52,.20,.1,.88,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.54,.20,.18,.71,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);defaultMemory=b.g;memoryRoot=group(globe,.19,1.15,.91);customMemory=group(memoryRoot);updates[4].push(t=>{adult.update(t,'adult');kid.update(t+.4,'child');b.update(t*.65);memoryRoot.rotation.y=.10*Math.sin(t*.8+phase);memoryRoot.position.y=1.15+.045*Math.sin(t+phase)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.91;shell.material.attenuationDistance=3.8;shell.material.roughness=.085;}
+ {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.52,.20,.1,.88,{shirt:C.cream,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.54,.20,.18,.71,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);defaultMemory=b.g;memoryRoot=group(globe,.19,1.15,.91);customMemory=group(memoryRoot);updates[4].push(t=>{adult.update(t,'adult');kid.update(t+.4,'child');b.update(t*.65);memoryRoot.rotation.y=.10*Math.sin(t*.8+phase);memoryRoot.position.y=1.15+.045*Math.sin(t+phase)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.91;shell.material.attenuationDistance=3.8;shell.material.roughness=.085;}
  let awakening=0,memoryReveal=0;const memoryMaterial=new T.MeshStandardMaterial({color:0xd98b28,roughness:.27,metalness:.12});
  const memories=[];
  function setMemory(paths){

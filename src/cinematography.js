@@ -6,11 +6,11 @@ const smooth=t=>t*t*(3-2*t);
 export function narrativeProgress(p){p=clamp(p,0,4);const k=Math.min(3,Math.floor(p)),u=p-k;return k+u-.68*Math.sin(2*Math.PI*u)/(2*Math.PI)}
 export function titleVisibility(progress,station,reduced=false){if(reduced)return 1;const d=progress-station;return 1-smooth(clamp((Math.abs(d)-(d<0?.05:.10))/(d<0?.47:.38),0,1))}
 const shots=[
- {eye:[-.85,2.75,9.25],aim:[.65,2.18,-.45],focus:[2.25,2.08,-.90],fov:45,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xfff2e6,exposure:.92},
- {eye:[-.55,3.06,-9.25],aim:[.56,2.27,-18.45],focus:[1.40,2.19,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff1da,keyPower:2.8,fill:0xc2e8d9,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xe5f8ec,exposure:.91},
- {eye:[-.30,4.05,-26.9],aim:[.66,2.18,-36.2],focus:[2.35,2.05,-36.3],fov:46,key:[-3.1,7.4,3.7],keyColor:0xffdab8,keyPower:2.55,fill:0xffdfe0,fillPower:.60,rim:0xffc483,rimPower:.9,bg:0xffeae5,exposure:.91},
- {eye:[.72,2.78,-44.8],aim:[-.57,2.06,-54.5],focus:[-2.25,1.85,-54.2],fov:43,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xe6f4ff,exposure:.92},
- {eye:[-.55,2.84,-63.3],aim:[.58,2.14,-72.4],focus:[2.50,1.82,-72],fov:43,key:[-4.5,6.3,3.5],keyColor:0xffdfba,keyPower:2.6,fill:0xf8d4c8,fillPower:.55,rim:0xffc07e,rimPower:1.35,bg:0xffeee1,exposure:.91}
+ {eye:[-.85,2.75,9.25],aim:[.65,2.18,-.45],focus:[2.25,2.08,-.90],fov:45,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xffe7c9,exposure:.92},
+ {eye:[-.55,3.06,-9.25],aim:[.56,2.27,-18.45],focus:[1.40,2.19,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff1da,keyPower:2.8,fill:0xc2e8d9,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xffead0,exposure:.91},
+ {eye:[-.30,4.05,-26.9],aim:[.66,2.18,-36.2],focus:[2.35,2.05,-36.3],fov:46,key:[-3.1,7.4,3.7],keyColor:0xffdab8,keyPower:2.55,fill:0xffdfe0,fillPower:.60,rim:0xffc483,rimPower:.9,bg:0xffe0c2,exposure:.91},
+ {eye:[.72,2.78,-44.8],aim:[-.57,2.06,-54.5],focus:[-2.25,1.85,-54.2],fov:43,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xbfe7ff,exposure:.92},
+ {eye:[-.55,2.84,-63.3],aim:[.58,2.14,-72.4],focus:[2.50,1.82,-72],fov:43,key:[-4.5,6.3,3.5],keyColor:0xffdfba,keyPower:2.6,fill:0xf8d4c8,fillPower:.55,rim:0xffc07e,rimPower:1.35,bg:0xffe6c8,exposure:.91}
 ];
 function tangent(k,field,d){if(k===0||k===4)return 0;return (shots[k+1][field][d]-shots[k-1][field][d])*.5}
 function hermite(a,b,m0,m1,t){const t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*a+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b+(t3-t2)*m1}
@@ -33,7 +33,7 @@ export function sampleShot(progress,aspect=1.5,mobile=false,draw=false,reduced=f
  out.key=out.key||new T.Vector3();out.key.set(...a.key).lerp(new T.Vector3(...b.key),s);out.key.z+=z;out.keyPower=mix(a.keyPower,b.keyPower,s);out.fillPower=mix(a.fillPower,b.fillPower,s);out.rimPower=mix(a.rimPower,b.rimPower,s);return out
 }
 export function createLighting(scene,lite){
- const hemi=new T.HemisphereLight(0xfff5eb,0x8790a0,lite?1.50:.88);scene.add(hemi);
+ const hemi=new T.HemisphereLight(0xfff5eb,0x8d92a0,lite?1.50:.72);scene.add(hemi);
  const key=new T.DirectionalLight(0xffe0b8,2.65);key.castShadow=!lite;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-8.5,right:8.5,top:8.5,bottom:-8.5,near:.5,far:32});key.shadow.bias=-.00022;key.shadow.normalBias=.018;key.shadow.radius=3;scene.add(key,key.target);
  const fill=new T.DirectionalLight(0xc7ddff,.65);scene.add(fill,fill.target);
  const rim=new T.SpotLight(0xffbd70,35,19,Math.PI/5,.72,2);scene.add(rim,rim.target);
@@ -64,7 +64,7 @@ export function createCinemaPass(renderer){
  vec3 center=texture2D(image,uv).rgb,acc=center*4.;float w=4.;vec3 glow=vec3(0.);
  for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 off=vec2(cos(a),sin(a))*px*max(1.,blur);vec2 q=clamp(uv+off,vec2(.001),vec2(.999));float dd=distanceAt(q);float weight=exp(-abs(dd-d)/max(.6,d*.09))*min(1.,blur);vec3 c=texture2D(image,q).rgb;acc+=c*weight;w+=weight;
  vec3 h=texture2D(image,clamp(uv+vec2(cos(a),sin(a))*px*5.,vec2(.001),vec2(.999))).rgb;glow+=max(h-vec3(1.15),vec3(0.));}
- vec3 col=acc/w+glow*.018;float v=length((uv-.5)*vec2(1.,.8));col*=1.-.09*smoothstep(.30,.68,v);
+ vec3 col=acc/w+glow*.014;float lum=dot(col,vec3(.2126,.7152,.0722));col=max(vec3(0.),mix(vec3(lum),col,1.10));float v=length((uv-.5)*vec2(1.,.8));col*=1.-.09*smoothstep(.30,.68,v);
  gl_FragColor=vec4(col*exposure,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

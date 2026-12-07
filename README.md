@@ -28,3 +28,5 @@ A small workshop sugar sculpture uses marching cubes to rebuild a two-source imp
 0.10: child-specific rounded implicit facial geometry, larger heads, blinking eyes and sculpted locks; fresh coral/mint/sky/amber art direction; continuous camera velocity modulation, layered title reveals and a single butterfly traveling from the entrance into the gallery. No new external assets or UI screens.
 
 0.11: scroll-linked character gaze and gestures, guide butterfly doorway clearance, continuous sugar-colored floor inlay, independent portrait shot framing, and settled-frame screenshot verification. The animation remains reversible and uses no external assets.
+
+0.12: return to the original amber/cream/sage/sky design direction, round unified faces without blush, one full-quality 3D scene on desktop and mobile, and a branded initialization cover that fades only after real rendering. No illustrated fallback or lightweight material substitution. WebGL failure shows a retry message; no alternative animated site. Portrait framing remains responsive; the optional foreground overlay is desktop-only and postprocessing requires a supported float render target.
