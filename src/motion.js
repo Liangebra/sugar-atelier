@@ -33,9 +33,9 @@ export function makeLivingDragon(parent){
  const root=new T.Group();parent.add(root);root.position.y=1.85;
  const body=flowingTube(root,sugar,112,16);
  const sample=(u,t,out)=>out.set((u-.5)*4.25,Math.sin(u*TAU*1.55-t*1.6)*(.45+.18*u)+.20*Math.sin(t*.7+u*4),Math.cos(u*TAU*1.5-t*1.2)*.68);
- const radius=(u)=>.035+.155*Math.pow(Math.sin(Math.PI*Math.min(.97,u)),.52)+.045*u;
+ const radius=(u)=>.027+.205*Math.pow(Math.sin(Math.PI*Math.min(.92,u)),.63)+.055*u;
  const head=new T.Group();root.add(head);
- orb(head,sugar,.05,0,0,.39,.28,.29);orb(head,sugar,.33,-.07,0,.30,.17,.24);orb(head,solidSugar,.18,.18,0,.24,.10,.25);
+ orb(head,sugar,.05,0,0,.40,.30,.30);orb(head,sugar,.34,-.065,0,.31,.17,.245);orb(head,solidSugar,.18,.18,0,.25,.13,.25);orb(head,sugar,.28,-.19,0,.24,.08,.19);for(const side of [-1,1]){orb(head,clay(0x9a4d19),.55,-.01,side*.15,.043,.028,.021);orb(head,solidSugar,.04,.195,side*.16,.21,.085,.11);line(head,[[-.32,.04,side*.12],[-.45,.29,side*.20],[-.66,.35,side*.27],[-.83,.12,side*.26]],.074);line(head,[[-.23,-.16,side*.14],[-.36,-.34,side*.23],[-.53,-.39,side*.32]],.043);}
  for(const s of [-1,1]){
   orb(head,clay(0x62331b),.13,.09,s*.255,.058);orb(head,clay(0xfff2cb),.145,.11,s*.294,.020);
   orb(head,solidSugar,-.23,.03,s*.24,.16,.19,.07);
@@ -43,8 +43,8 @@ export function makeLivingDragon(parent){
   line(head,[[.44,-.03,s*.19],[.68,-.12,s*.35],[.78,.14,s*.52],[.69,.27,s*.62]],.028);
   line(head,[[.35,-.18,s*.11],[.13,-.21,s*.18],[-.20,-.12,s*.18]],.043);
  }
- const scales=[];for(let i=1;i<35;i++){
-  const u=i/35,m=orb(root,solidSugar,0,0,0,.07,.13,.07);scales.push({u,m,side:0});
+ const scales=[];for(let i=1;i<40;i++){
+  const u=i/40,m=orb(root,solidSugar,0,0,0,.07,.13,.07);scales.push({u,m,side:0});
   if(i%2===0)for(const side of [-1,1]){const m=orb(root,solidSugar,0,0,0,.10,.042,.075);scales.push({u,m,side})}
  }
  const legs=[];for(const u of [.35,.77])for(const side of [-1,1]){

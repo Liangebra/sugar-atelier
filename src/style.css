@@ -28,3 +28,6 @@ body.no-webgl #world{opacity:0}body.no-webgl #illustration-fallback{display:bloc
 body.no-webgl #world-wrap{background:#f8f1e8}
 body.no-webgl .tool-hint{display:none}
 @media(max-width:700px){#illustration-fallback img{object-position:50% 70%}}
+
+/* Warmer visual contrast, with less white veiling over the sculpture. */
+.chapter:before{background:linear-gradient(90deg,#faf8f5e6 0%,#faf8f5c9 17%,#faf8f55c 32%,#faf8f500 48%)}.digital:before{background:linear-gradient(270deg,#faf8f5e6 0%,#faf8f5c9 17%,#faf8f55c 32%,#faf8f500 48%)}@media(max-width:700px){.chapter:before,.digital:before{background:linear-gradient(180deg,#faf8f5f0 0%,#faf8f5ce 24%,#faf8f518 49%,#faf8f500 64%)}}

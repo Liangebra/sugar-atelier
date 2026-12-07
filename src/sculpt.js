@@ -1,0 +1,42 @@
+import * as T from 'three';
+// Smooth signed-distance approximation with polynomial blends. Marching tetrahedra
+// produces a shared indexed surface, with field-gradient normals and reusable geometry.
+const cache=new Map();
+const mix=(a,b,h)=>a+(b-a)*h;
+function smoothMin(a,b,k){const h=Math.max(0,Math.min(1,.5+.5*(b-a)/k));return mix(b,a,h)-k*h*(1-h)}
+function ell(x,y,z,e){const [cx,cy,cz,rx,ry,rz,angle=0]=e;const a=x-cx,b=y-cy,c=z-cz,co=Math.cos(angle),si=Math.sin(angle),xx=co*a+si*b,yy=-si*a+co*b;const k0=Math.hypot(xx/rx,yy/ry,c/rz),k1=Math.hypot(xx/(rx*rx),yy/(ry*ry),c/(rz*rz));return k1<1e-8?-Math.min(rx,ry,rz):k0*(k0-1)/k1}
+function fused(parts,k){return (x,y,z)=>{let d=ell(x,y,z,parts[0]);for(let i=1;i<parts.length;i++)d=smoothMin(d,ell(x,y,z,parts[i]),k);return d}}
+const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
+function meshField(field,bounds,n=34){
+ const [x0,y0,z0,x1,y1,z1]=bounds,scale=Math.max(x1-x0,y1-y0,z1-z0)/n;
+ const nx=Math.ceil((x1-x0)/scale)+1,ny=Math.ceil((y1-y0)/scale)+1,nz=Math.ceil((z1-z0)/scale)+1;
+ const dx=(x1-x0)/(nx-1),dy=(y1-y0)/(ny-1),dz=(z1-z0)/(nz-1),stride=nx*ny;
+ const values=new Float32Array(nx*ny*nz),positions=[],normals=[],uv=[],indices=[],edges=new Map();
+ const pos=id=>{const z=Math.floor(id/stride),r=id-z*stride,y=Math.floor(r/nx),x=r-y*nx;return [x0+x*dx,y0+y*dy,z0+z*dz]};
+ for(let z=0;z<nz;z++)for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)values[x+y*nx+z*stride]=field(x0+x*dx,y0+y*dy,z0+z*dz);
+ function vertex(a,b){const key=Math.min(a,b)*values.length+Math.max(a,b);if(edges.has(key))return edges.get(key);
+  const va=values[a],vb=values[b],f=Math.max(0,Math.min(1,va/(va-vb))),p=pos(a),q=pos(b);
+  const x=mix(p[0],q[0],f),y=mix(p[1],q[1],f),z=mix(p[2],q[2],f),e=.002;
+  let gx=field(x+e,y,z)-field(x-e,y,z),gy=field(x,y+e,z)-field(x,y-e,z),gz=field(x,y,z+e)-field(x,y,z-e);const norm=Math.hypot(gx,gy,gz)||1;
+  const id=positions.length/3;positions.push(x,y,z);normals.push(gx/norm,gy/norm,gz/norm);uv.push((x-x0)/(x1-x0)+.15*(z-z0)/(z1-z0),(y-y0)/(y1-y0));edges.set(key,id);return id}
+ function tri(a,b,c){const ai=a*3,bi=b*3,ci=c*3,ux=positions[bi]-positions[ai],uy=positions[bi+1]-positions[ai+1],uz=positions[bi+2]-positions[ai+2],vx=positions[ci]-positions[ai],vy=positions[ci+1]-positions[ai+1],vz=positions[ci+2]-positions[ai+2];const dot=(uy*vz-uz*vy)*normals[ai]+(uz*vx-ux*vz)*normals[ai+1]+(ux*vy-uy*vx)*normals[ai+2];if(dot>=0)indices.push(a,b,c);else indices.push(a,c,b)}
+ for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){const a=x+y*nx+z*stride,ids=[a,a+1,a+1+nx,a+nx,a+stride,a+stride+1,a+stride+1+nx,a+stride+nx];let negative=0;for(const id of ids)if(values[id]<0)negative++;if(!negative||negative===8)continue;
+  for(const t of tetra){const inside=[],outside=[];for(const v of t){const id=ids[v];(values[id]<0?inside:outside).push(id)}if(!inside.length||!outside.length)continue;
+   if(inside.length===1){tri(...outside.map(b=>vertex(inside[0],b)))}
+   else if(outside.length===1){tri(...inside.map(a=>vertex(a,outside[0])))}
+   else {const a=vertex(inside[0],outside[0]),b=vertex(inside[0],outside[1]),c=vertex(inside[1],outside[0]),d=vertex(inside[1],outside[1]);tri(a,b,c);tri(b,d,c)}
+  }
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeBoundingSphere();return g
+}
+export function sculpt(key,parts,bounds,{blend=.09,detail=36,cut=null}={}){if(cache.has(key))return cache.get(key);const base=fused(parts,blend);const field=(x,y,z)=>{const d=base(x,y,z);return cut?Math.max(d,cut(x,y,z)):d};const g=meshField(field,bounds,detail);cache.set(key,g);return g}
+export function faceGeometry(child){return sculpt('face-'+child,[[0,.025,0,.357,.401,.329],[0,-.18,.025,.255,.211,.267],[-.19,-.10,.145,.163,.152,.175],[.19,-.10,.145,.163,.152,.175],[0,-.047,.304,.057,.062,.082],[-.352,-.009,-.006,.082,.107,.072],[.352,-.009,-.006,.082,.107,.072]],[-.49,-.45,-.39,.49,.48,.44],{blend:.068,detail:46})}
+export function hairGeometry(bun){const parts=[[0,.12,-.065,.393,.363,.346],[-.19,.18,.11,.18,.24,.21,.20],[.15,.22,.10,.23,.20,.22,-.40]];if(bun)parts.push([-.045,.43,-.21,.244,.223,.213]);return sculpt('hair-'+bun,parts,[-.48,-.33,-.49,.48,.73,.37],{blend:.075,detail:41,cut:(x,y,z)=>{const hairline=.10+.20*Math.max(0,z/.34)+.035*Math.sin(x*10);return z>.03?hairline-y:-.22-y}})}
+export function garmentGeometry(seated){const hip=seated?.32:.48,shoulder=seated?.88:1.15;return sculpt('garment-'+seated,[[0,hip+.12,0,.29,.22,.24],[0,(hip+shoulder)/2,0,.33,(shoulder-hip)/2+.13,.235],[-.285,shoulder-.14,.045,.13,.23,.14,-.41],[.285,shoulder-.14,.045,.13,.23,.14,.41]],[-.53,hip-.15,-.32,.53,shoulder+.20,.34],{blend:.105,detail:36})}
+export function handGeometry(){return sculpt('hand',[[0,0,0,.095,.085,.105],[-.064,.015,.048,.049,.066,.051],[.035,-.025,.064,.067,.053,.057]],[-.14,-.12,-.12,.14,.12,.15],{blend:.038,detail:26})}
+// Broad, asymmetrical ribbon arch, closed in cross-section, with hand-poured variation.
+export function sugarArchGeometry(){if(cache.has('sugar-arch'))return cache.get('sugar-arch');const n=100,m=28,positions=[],uv=[],indices=[];
+ for(let i=0;i<=n;i++){const u=i/n,a=Math.PI*(1-u);const x=2.65*Math.cos(a),y=.24+3.54*Math.pow(Math.sin(a),.82),z=.22*Math.sin(2*a)+.22*Math.sin(5*a);
+  const nx=Math.cos(a),ny=Math.sin(a),rad=.30+.20*Math.pow(Math.sin(a),.8)+.064*Math.sin(11*u),depth=.22+.16*Math.sin(a)+.08*Math.cos(8*u);
+  for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,r=rad*(1+.10*Math.sin(3*b+u*13));positions.push(x+nx*r*Math.cos(b),y+ny*r*Math.cos(b),z+depth*Math.sin(b));uv.push(u,j/m);if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;indices.push(k,l,k+1,k+1,l,l+1)}}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();cache.set('sugar-arch',g);return g}

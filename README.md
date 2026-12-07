@@ -16,3 +16,5 @@ npm test
 ```
 
 GitHub Pages deploys the built frontend on main. Brand copy is independent from service integration.
+
+Version 0.6 adds indexed implicit-surface sculpting with gradient normals for connected face, hair, garment and hand meshes, and an asymmetrical sugar arch.

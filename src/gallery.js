@@ -3,10 +3,11 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {clay,glass,sugar,solidSugar,sculptedSphere,sculptedPetal} from './materials.js';
 import {flowingTube,makeLivingDragon} from './motion.js';
 import {createDrawing} from './worlds.js';
+import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
 const C={white:0xfaf3e9,plaster:0xf6eade,cream:0xfdf6e9,peach:0xf4b7a4,coral:0xe77e60,mint:0xa9c8b0,leaf:0x83a892,blue:0xb5d7e3,lilac:0xd1c6df,wood:0xd1a383,skin:0xf3c6a4,hair:0x523a31,ink:0x302724,amber:0xf6a237};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
-const gold=new T.MeshPhysicalMaterial({color:0xf7a124,roughness:.16,ior:1.46,transmission:.34,thickness:.18,attenuationColor:new T.Color(0xe98a14),attenuationDistance:.65,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
-const amber=new T.MeshPhysicalMaterial({color:0xffbc45,roughness:.11,ior:1.45,transmission:.72,thickness:.48,attenuationColor:new T.Color(0xf19c24),attenuationDistance:1.4,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.55});
+const gold=new T.MeshPhysicalMaterial({color:0xe98919,roughness:.14,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xd66c0c),attenuationDistance:.42,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
+const amber=new T.MeshPhysicalMaterial({color:0xf5a027,roughness:.09,ior:1.46,transmission:.76,thickness:.70,attenuationColor:new T.Color(0xda6e0b),attenuationDistance:.80,clearcoat:1,clearcoatRoughness:.07,envMapIntensity:1.55});
 const dark=new T.MeshStandardMaterial({color:C.ink,roughness:.6});
 const mat=c=>typeof c==='number'?clay(c):c;
 function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
@@ -38,22 +39,37 @@ function fish(p,x,y,z,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);
 function flower(p,x,y,z,s,col=C.peach){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<5;i++){const a=i*TAU/5;const pet=mesh(g,petalGeo,col,Math.cos(a)*.20,Math.sin(a)*.20,0);pet.scale.set(.23,.16,.12);pet.rotation.z=a}ball(g,C.amber,0,0,.11,.105,.105,.065);return g}
 function branch(p,x,y,z,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);tube(g,[[0,0,0],[.18,.52,.05],[.01,1.2,.1],[-.33,1.7,0]],.048,C.wood);for(let i=0;i<5;i++){const yy=.45+i*.25,sign=i%2?1:-1;const xx=sign*(.34+i*.055);tube(g,[[.10,yy,0],[xx*.6,yy+.18,.04],[xx,yy+.29,.08]],.026,C.wood);flower(g,xx,yy+.29,.08,.42+i*.025,i%2?C.white:C.peach)}return g}
 function pedestal(p,x,z,r=.7,h=.8,col=C.plaster){const g=group(p,x,0,z);cyl(g,col,0,h*.5,0,r,h);cyl(g,C.cream,0,h+.035,0,r*1.01,.07);return {g,y:h+.07}}
-function hairLock(p,x,y,z,sx,sy,sz,rot=0){const o=ball(p,C.hair,x,y,z,sx,sy,sz);o.rotation.z=rot;return o}
+const skinMat=new T.MeshPhysicalMaterial({color:C.skin,roughness:.72,sheen:.28,sheenColor:new T.Color(0xffcab5),sheenRoughness:.85,envMapIntensity:.27});
+const hairMat=new T.MeshPhysicalMaterial({color:0x49322c,roughness:.67,sheen:.17,sheenColor:new T.Color(0x9a6b56),envMapIntensity:.25});
+const lipMat=clay(0x9c5044),blushMat=new T.MeshStandardMaterial({color:0xe29b88,roughness:.9,transparent:true,opacity:.63,depthWrite:false});
 function person(p,x,y,z,s,{child=false,shirt=C.mint,hair='short',seated=false}={}){
- const g=group(p,x,y,z);g.scale.setScalar(s);const hip=seated?.31:.48,shoulder=seated?.88:1.15,headY=shoulder+.43;
- const body=ball(g,shirt,0,(hip+shoulder)/2,0,.34,(shoulder-hip)/2+.12,.24);body.rotation.x=.04;
- ball(g,C.cream,0,shoulder-.06,.19,.26,.16,.07);box(g,C.cream,0,hip+.21,.23,.41,.43,.08,.07);
- for(const sign of [-1,1]){const strap=box(g,C.wood,sign*.18,shoulder-.05,.23,.055,.33,.05,.02);strap.rotation.z=sign*.13;const leg=ball(g,child?C.mint:0xd7c6b1,sign*.16,hip*.52,seated?.15:0,.15,hip*.55,.15);if(seated)leg.rotation.x=-.72;ball(g,0xc79a78,sign*.16,.09,seated?.36:.09,.17,.10,.24)}
- ball(g,C.skin,0,headY-.33,0,.13,.17,.13);
- const head=group(g,0,headY,0);ball(head,C.skin,0,0,0,.39,.40,.34);
- for(const sign of [-1,1]){ball(head,C.skin,sign*.38,-.015,.00,.083,.105,.075);ball(head,0xe8a18d,sign*.24,-.10,.258,.085,.050,.025,false);ball(head,dark,sign*.12,.035,.316,.040,.054,.022,false);ball(head,C.cream,sign*.12-.012,.053,.335,.011,.013,.006,false);tube(head,[[sign*.075,.142,.313],[sign*.14,.158,.306],[sign*.20,.139,.29]],.014,C.hair)}
- ball(head,C.skin,0,-.04,.348,.055,.048,.046);tube(head,[[-.072,-.137,.316],[0,-.169,.329],[.072,-.137,.316]],.015,0x9e5546);
- ball(head,C.hair,0,.16,-.105,.406,.32,.33);
- for(let i=0;i<7;i++){const xx=(i-3)*.092;hairLock(head,xx,.21+Math.cos(i*.65)*.065,.18,.085,.22,.12,-.30+(i-3)*.065)}
- if(hair==='bun'){ball(head,C.hair,-.06,.46,-.16,.26,.21,.23);for(let i=0;i<5;i++)hairLock(head,-.20+i*.071,.47,-.02,.053,.15,.07,-.23);ball(head,C.coral,.18,.44,-.12,.10,.065,.11)}
- else if(child){const cap=ball(head,C.cream,0,.30,-.025,.43,.19,.35);cap.rotation.z=-.12;ball(head,C.cream,.055,.25,.255,.32,.07,.16)}
- for(const sign of [-1,1]){const arm=ball(g,shirt,sign*.33,shoulder-.24,.13,.12,.30,.13);arm.rotation.z=sign*.40;arm.rotation.x=-.45;ball(g,C.skin,sign*.39,shoulder-.44,.31,.12,.10,.14)}
- return {g,head,update(t){head.rotation.y=.08*Math.sin(t*.75);head.rotation.z=.025*Math.sin(t*.8)}}
+ const g=group(p,x,y,z);g.scale.setScalar(s);const hip=seated?.32:.48,shoulder=seated?.88:1.15,headY=shoulder+.43;
+ mesh(g,garmentGeometry(seated),shirt);
+ // Rounded trousers and shoes; the torso/sleeves are one continuous sculpt.
+ for(const sign of [-1,1]){const leg=ball(g,child?0x8eb29a:0xd1b29a,sign*.15,hip*.57,seated?.13:0,.157,hip*.61,.15);if(seated)leg.rotation.x=-.65;ball(g,0xc49170,sign*.16,.10,seated?.34:.09,.17,.095,.225);tube(g,[[sign*.07,.13,.24],[sign*.16,.15,.28],[sign*.25,.13,.24]],.012,C.cream)}
+ const apron=box(g,C.cream,0,hip+.23,.231,.40,.46,.065,.065);apron.rotation.x=-.05;
+ box(g,0xe4c8a7,0,hip+.12,.279,.21,.13,.035,.03);
+ for(const sign of [-1,1]){tube(g,[[sign*.14,shoulder+.045,.12],[sign*.15,shoulder-.1,.231],[sign*.15,hip+.44,.265]],.031,C.wood);ball(g,C.wood,sign*.14,hip+.43,.28,.025,.025,.014);tube(g,[[sign*.19,hip+.05,.275],[sign*.19,hip+.20,.280],[sign*.19,hip+.35,.275]],.008,0xc9aa8d)}
+ ball(g,skinMat,0,headY-.335,0,.125,.155,.13);
+ const head=group(g,0,headY,0);mesh(head,faceGeometry(child),skinMat);mesh(head,hairGeometry(hair==='bun'),hairMat);
+ for(const sign of [-1,1]){
+  // Small inset clay eyes, upper lids and cheeks, not protruding spherical eyes.
+  ball(head,dark,sign*.122,.034,.310,.040,.052,.025,false);
+  ball(head,C.cream,sign*.122-.010,.050,.333,.010,.012,.006,false);
+  tube(head,[[sign*.074,.093,.310],[sign*.122,.105,.323],[sign*.173,.092,.298]],.009,hairMat);
+  tube(head,[[sign*.079,.144,.296],[sign*.139,.155,.291],[sign*.188,.140,.276]],.012,hairMat);
+  const cheek=ball(head,blushMat,sign*.222,-.105,.288,.067,.044,.012,false);cheek.rotation.y=sign*.30;
+  ball(head,0xd99482,sign*.382,-.012,.025,.033,.055,.034,false);
+ }
+ // Curved mouth inset into the chin, with a slightly raised lower lip.
+ tube(head,[[-.076,-.142,.298],[-.041,-.169,.316],[0,-.176,.322],[.041,-.169,.316],[.076,-.142,.298]],.011,lipMat);
+ tube(head,[[-.035,-.177,.317],[0,-.187,.316],[.035,-.177,.317]],.007,0xe7a58e);
+ // Sculptural locks follow the scalp; each strand is a broad clay ribbon with a fine crease.
+ for(let i=0;i<7;i++){const v=(i-3)*.083,pts=[[v*.55,.395,-.11],[v*.83+.025,.36,.105],[v+.033,.28,.244],[v-.040,.18+.025*Math.cos(i),.292]];tube(head,pts,.050,hairMat);tube(head,pts.map(([x,y,z])=>[x+.018,y+.005,z+.041]),.006,0x795447)}
+ if(hair==='bun'){for(let i=0;i<5;i++){const xx=-.17+i*.069;tube(head,[[xx,.43,-.32],[xx+.025,.57,-.20],[xx+.04,.49,-.028]],.037,hairMat)}const bow=group(head,.19,.45,-.12);for(const sign of [-1,1]){const l=ball(bow,C.coral,sign*.105,0,0,.118,.074,.066);l.rotation.z=sign*.45}ball(bow,C.peach,0,0,.04,.05)}
+ else if(child){const cap=ball(head,C.cream,0,.38,-.055,.423,.149,.34);cap.rotation.z=-.12;const brim=ball(head,0xe5ccb0,.06,.32,.235,.326,.047,.185);brim.rotation.z=-.10;tube(head,[[-.32,.387,-.025],[-.16,.477,.10],[.06,.485,.12],[.29,.40,.045]],.010,0xc9ac8e)}
+ const hands=[];for(const sign of [-1,1]){const arm=group(g,sign*.32,shoulder-.23,.09);tube(arm,[[0,0,0],[sign*.08,-.16,.11],[sign*.035,-.27,.28]],.105,shirt);const hand=mesh(arm,handGeometry(),skinMat,sign*.035,-.27,.30);hand.rotation.z=sign*.22;hands.push({arm,sign})}
+ return {g,head,hands,update(t){head.rotation.y=.085*Math.sin(t*.75);head.rotation.z=.025*Math.sin(t*.8);for(const {arm,sign} of hands)arm.rotation.x=.08*Math.sin(t*.9+sign*.7)}}
 }
 function arch(p,z,col=C.plaster,opening=3.6){const g=group(p,0,0,z);
  const width=7.8,h=7.2,spring=2.7,r=opening;const shape=new T.Shape();
@@ -66,10 +82,11 @@ function arch(p,z,col=C.plaster,opening=3.6){const g=group(p,0,0,z);
  return g
 }
 function room(scene,z,col){const g=group(scene,0,0,z);arch(g,-7.5,col,3.85);for(const sign of [-1,1]){box(g,col,sign*7.5,2.6,-.9,.42,5.2,12.0,.12);for(let i=0;i<2;i++){const zz=3-i*6;box(g,C.cream,sign*7.13,2.5,zz,.45,5.0,.55,.12)}}return g}
-function sugarPortal(p,x,y,z){const g=group(p,x,y,z);const points=[];for(let i=0;i<=54;i++){const a=Math.PI-i*Math.PI/54;points.push([Math.cos(a)*2.60,Math.sin(a)*2.85+1.1,.18*Math.sin(a*2)])}
- points.unshift([-2.65,0,.03]);points.push([2.65,0,-.03]);const portal=tube(g,points,.29,amber);portal.castShadow=false;
- const ribbon=flowingTube(g,gold,80,14);const sample=(u,t,o)=>{const a=Math.PI*(1-u);o.set(Math.cos(a)*2.86,.95+Math.sin(a)*3.10+.09*Math.sin(u*12-t),.22+.27*Math.sin(a*2+t*.5))};
- return {g,update(t){ribbon.update(sample,u=>.045+.032*Math.sin(Math.PI*u),t)}}
+function sugarPortal(p,x,y,z){const g=group(p,x,y,z);
+ const material=amber.clone();material.side=T.DoubleSide;const portal=mesh(g,sugarArchGeometry(),material);portal.castShadow=false;
+ const ribbon=flowingTube(g,gold,100,14);const sample=(u,t,o)=>{const a=Math.PI*(1-u);o.set(Math.cos(a)*(2.94+.12*Math.sin(a*4)),.35+Math.pow(Math.sin(a),.82)*3.72+.065*Math.sin(u*12-t),.14+.31*Math.sin(a*2+t*.5))};
+ const glint=tube(g,[[-2.66,.28,.20],[-2.50,1.35,.36],[-1.67,2.86,.37],[-.40,3.77,.29],[.95,3.34,.16],[2.21,1.97,.13],[2.67,.33,.17]],.032,gold);
+ return {g,update(t){ribbon.update(sample,u=>.040+.035*Math.sin(Math.PI*u),t);g.scale.y=1+.008*Math.sin(t*.9)}}
 }
 function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<4;i++)ball(g,C.white,(i-1.5)*.35,.12*Math.sin(i*1.5),0,.37,.25+.07*(i%2),.27);return g}
 export const stations=[0,-18,-36,-54,-72];
@@ -78,25 +95,25 @@ export function buildGallery(scene){
  for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xf4e8dc,0xe9eee5,0xf5e6de,0xe5eff3,0xf5e9de][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
  {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);updates[0].push(t=>portal.update(t));const b=butterfly(p,3.95,3.42,1.0,.80);b.g.rotation.z=.24;updates[0].push(t=>{b.update(t);b.g.position.y=3.42+.13*Math.sin(t*.8)});
- const visitor=person(p,-.2,0,1.1,1.08,{child:true,shirt:C.mint,hair:'bun'});visitor.g.rotation.y=.62;updates[0].push(t=>visitor.update(t));
- branch(p,5.7,0,-1.0,1.5);const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
+ const visitor=person(p,-.36,0,1.40,1.22,{child:true,shirt:C.mint,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push(t=>visitor.update(t));
+ branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
  {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04),b=butterfly(a.g,0,a.y+1.08,0,.85);updates[1].push(t=>b.update(t*.7));const fbase=pedestal(p,4.0,-.5,.65,.78,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
  const high=pedestal(p,3.05,-3.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.45,C.coral);floral.rotation.z=.22;
  const stand=pedestal(p,-.15,-2.8,.48,.55,C.peach);branch(stand.g,0,stand.y,0,.72);}
  // 03 Workshop: a real drawable plate on the table, with two sculpted people.
  let art,artGroup;
- {const p=objects[2],table=group(p,2.35,0,0);box(table,C.wood,0,.63,0,3.9,1.20,2.75,.15);box(table,C.cream,0,1.26,0,4.08,.16,2.92,.13);
+ {const p=objects[2],table=group(p,2.35,0,0);for(const side of [-1,1])for(const zz of [-.92,.92])box(table,C.wood,side*1.68,.54,zz,.20,1.08,.20,.08);box(table,C.peach,0,1.02,0,3.85,.27,2.67,.13);box(table,C.cream,0,1.26,0,4.08,.19,2.92,.13);
  const tray=group(table,0,1.07,.10);cyl(tray,C.white,0,.34,0,1.44,.19);const rim=torus(tray,C.wood,0,.455,0,1.39,.038);rim.rotation.x=Math.PI/2;
  artGroup=group(tray,0,0,0);artGroup.scale.set(.68,1,.68);art=createDrawing(artGroup);art.template('butterfly');
- const mom=person(table,-.93,.05,-1.42,1.43,{shirt:C.coral,hair:'bun'});mom.g.rotation.y=.30;const child=person(table,.77,.02,-1.48,1.04,{child:true,shirt:C.mint});child.g.rotation.y=-.22;updates[2].push(t=>{mom.update(t);child.update(t+.3)});
+ const mom=person(table,-.96,.22,-1.23,1.52,{shirt:C.coral,hair:'bun'});mom.g.rotation.y=.22;mom.g.rotation.x=.085;const child=person(table,.78,.48,-1.21,1.19,{child:true,shirt:C.mint});child.g.rotation.y=-.23;child.g.rotation.x=.09;box(table,C.mint,.78,.22,-1.23,.72,.43,.72,.12);updates[2].push(t=>{mom.update(t);child.update(t+.3)});
  const pot=group(table,1.61,1.36,.49);cyl(pot,C.peach,0,.19,0,.20,.38);for(let i=0;i<5;i++){const tool=cyl(pot,C.wood,(i-2)*.049,.47,0,.017,.65);tool.rotation.z=(i-2)*.12}
  const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;const flow=flowingTube(table,gold,60,10);updates[2].push(t=>{spoon.position.y=1.78+.06*Math.sin(t);flow.update((u,tt,o)=>o.set(-1.52+u*.43+.025*Math.sin(u*10-tt*2),spoon.position.y-u*.38,.53-u*.27),u=>.016+.008*Math.sin(Math.PI*u),t)});}
  // 04 Digital world: a continuous deforming body, not a rigid spinning model.
  let dragon;
  {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt)=>dragon.update(t,dt));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
  // 05 Memory: a warm sculpted family scene inside a clear amber-tinted dome.
- {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.15,0,1.79,1.70,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
+ {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
  return {rooms,objects,updates,art,artGroup,dragon,update(index,t,dt){for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt)}}}
 }
 // A single foreground sugar curl crosses the visual edge of the typography in the entrance.
