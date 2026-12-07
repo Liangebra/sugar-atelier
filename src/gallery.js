@@ -118,4 +118,4 @@ export function buildGallery(scene){
 }
 // A single foreground sugar curl crosses the visual edge of the typography in the entrance.
 // It is rendered in a transparent second layer so the overlap is true 3D perspective.
-export function makeForeground(scene){const g=group(scene,0,0,0);const curve=flowingTube(g,gold,48,10);curve.mesh.castShadow=false;return {g,update(t,visible){g.visible=visible;if(visible)curve.update((u,tt,o)=>o.set(-2.35+u*1.4,.54+Math.sin(u*Math.PI)*.45+.04*Math.sin(tt+u*6),3.1+u*.75),u=>.038+.027*Math.sin(u*Math.PI),t)}}}
+export function makeForeground(scene){const g=group(scene,0,0,0);const curve=flowingTube(g,gold,48,10);curve.mesh.castShadow=false;return {g,update(t,visible){g.visible=visible;if(visible)curve.update((u,tt,o)=>o.set(-5.3+u*3.45,.12+Math.sin(u*Math.PI)*.34+.035*Math.sin(tt+u*6),3.2+u*2.15),u=>.038+.027*Math.sin(u*Math.PI),t)}}}

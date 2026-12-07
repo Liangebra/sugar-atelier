@@ -30,7 +30,7 @@ try{
  scene.add(new T.HemisphereLight(0xfff4e6,0x9d9ba9,lite?1.75:1.15));
  const sun=new T.DirectionalLight(0xffe3c8,lite?2.8:3.1);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
  const fill=new T.DirectionalLight(0xe1efff,.70);scene.add(fill,fill.target);
- const gallery=buildGallery(scene);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
+ const gallery=buildGallery(scene);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),bumpMap:original.bumpMap||null,bumpScale:original.bumpMap?Math.min(.012,original.bumpScale||.012):0,metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
  let frontRenderer=null,frontScene=null,front=null;
  if(!lite&&innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=1.10;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
  const mobile=()=>innerWidth<=700;
@@ -52,7 +52,7 @@ try{
   const i=Math.min(4,Math.floor(scrollNow)),j=Math.min(4,i+1),f=scrollNow-i,s=f*f*(3-2*f),z=lerp(stations[i],stations[j],f);
   const a=camPositions[i],b=camPositions[j],c=aims[i],d=aims[j],isMobile=mobile();
   let x=lerp(a[0],b[0],s),y=lerp(a[1],b[1],s),cz=z+lerp(a[2],b[2],s),tx=lerp(c[0],d[0],s),ty=lerp(c[1],d[1],s),tz=z+lerp(c[2],d[2],s);
-  if(isMobile){const focal=[2.2,2.2,2.35,-2.25,2.5];const fx=lerp(focal[i],focal[j],s);x=fx;y=lerp(3.0,3.6,i===2?1:0);cz=z+10.8;tx=fx;ty=3.7;tz=z-.2}
+  if(isMobile){const focal=[2.2,2.2,2.35,-2.25,2.5];const fx=lerp(focal[i],focal[j],s);x=fx;y=lerp(3.0,3.6,i===2?1:0);cz=z+Math.max(12.3,5.9/camera.aspect);tx=fx;ty=3.95;tz=z-.2}
   const parallax=reduced||drawMode?0:1;camera.position.set(x+pointerX*.35*parallax,y+pointerY*.18*parallax,cz);camera.lookAt(tx+pointerX*.12*parallax,ty,tz);
   color.copy(palette[i]).lerp(palette[j],s);scene.background.copy(color);scene.fog.color.copy(color);
   sun.position.set(-5,7,z+3);sun.target.position.set(1,0,z);fill.position.set(6,4,z-4);fill.target.position.set(0,1,z);
