@@ -3,12 +3,20 @@
 <body data-boot="loading"><script>history.scrollRestoration="manual";window.sugarStartAtHome=!location.hash||["reload","back_forward"].includes(performance.getEntriesByType("navigation")[0]?.type)||new URL(location.href).searchParams.has("_bootTry");if(window.sugarStartAtHome){const u=new URL(location.href);u.hash="";history.replaceState(history.state,"",u.href);window.scrollTo(0,0)}</script><div id="opening" role="status" aria-live="polite"><div class="opening-inner"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="loadGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffde75"/><stop offset=".45" stop-color="#ffaf29"/><stop offset="1" stop-color="#c96517"/></linearGradient></defs><path d="M50 86C35 86 23 77 23 63c0-17 19-31 27-50 8 19 27 33 27 50 0 14-12 23-27 23Z" fill="url(#loadGold)"/><path d="M35 62c0-10 9-21 13-29" fill="none" stroke="#fff8cf" stroke-width="5" stroke-linecap="round"/><path d="M33 80c9 7 23 8 33 0" fill="none" stroke="#ef981c" stroke-width="2" stroke-linecap="round"/></svg><div class="opening-mark">智绘糖艺</div><div class="opening-en">SUGAR ATELIER.</div><p class="opening-status" id="opening-status">糖画馆正在开启</p><div class="opening-track" aria-hidden="true"><span></span></div><button class="opening-retry" id="opening-retry" hidden>重新加载</button></div></div><script>
 (function(){
  var body=document.body,opening=document.getElementById("opening"),status=document.getElementById("opening-status"),retry=document.getElementById("opening-retry");
- var url=new URL(location.href),attempt=Math.min(4,Math.max(0,parseInt(url.searchParams.get("_bootTry")||"0",10)||0)),pending=0,settled=false,started=false;
+ var url=new URL(location.href),attempt=Math.min(4,Math.max(0,parseInt(url.searchParams.get("_bootTry")||"0",10)||0)),pending=0,settled=false,started=false,phase="resource",watchStarted=Date.now();
  var delays=[1200,2500,5000,10000];
  function reload(next){var u=new URL(location.href);u.searchParams.set("_bootTry",String(next));u.searchParams.set("_reload",Date.now().toString(36));location.replace(u.href)}
  function clear(){clearTimeout(pending);clearTimeout(window.sugarBootTimer);pending=0}
- function watchdog(){clearTimeout(window.sugarBootTimer);window.sugarBootTimer=setTimeout(function(){if(body.dataset.boot!=="loading"||settled)return;status.textContent="正在准备三维空间，请稍候。";retry.hidden=false;},30000)}
- window.sugarBootReady=function(){settled=true;clear();delete body.dataset.bootReason;retry.hidden=true;var u=new URL(location.href);u.searchParams.delete("_bootTry");u.searchParams.delete("_reload");if(u.href!==location.href)history.replaceState(history.state,"",u.href)};
+ function watchdog(){clearTimeout(window.sugarBootTimer);window.sugarBootTimer=setTimeout(function(){
+  if(body.dataset.boot!=="loading"||settled||pending)return;
+  var elapsed=Date.now()-watchStarted;
+  if(document.hidden){watchStarted=Date.now();watchdog();return}
+  if(elapsed>=75000){window.sugarBootError("三维空间准备时间较长，请重新尝试。",phase==="resource"?"resource-timeout":"startup-timeout");return}
+  if(elapsed>=20000){status.textContent=phase==="resource"?"正在获取三维资源…":"正在准备三维空间…";retry.hidden=false}
+  watchdog();
+ },5000)}
+ window.sugarBootPhase=function(next){if(settled||pending)return;phase=next;watchStarted=Date.now();body.dataset.bootPhase=next;status.textContent=next==="resource"?"正在获取三维资源":next==="render"?"正在呈现糖画馆":"正在准备三维空间"};
+ window.sugarBootReady=function(){settled=true;clear();delete body.dataset.bootReason;body.dataset.bootPhase="ready";retry.hidden=true;var u=new URL(location.href);u.searchParams.delete("_bootTry");u.searchParams.delete("_reload");if(u.href!==location.href)history.replaceState(history.state,"",u.href)};
  window.sugarBootError=function(message,reason){
   if(pending||body.dataset.boot==="error")return;
   settled=false;clear();body.dataset.bootReason=reason||"startup";opening.hidden=false;
@@ -17,10 +25,11 @@
    pending=setTimeout(recover,delays[attempt]);
   }else{body.dataset.boot="error";status.textContent=message||"暂时无法进入糖画馆，请重新尝试。";retry.hidden=false}
  };
- window.sugarStart=function(){if(started)return;started=true;var manifestURL=new URL("./boot-manifest.json",location.href);manifestURL.searchParams.set("v",Date.now().toString(36));
-  fetch(manifestURL.href,{cache:"no-store",credentials:"same-origin"}).then(function(response){if(!response.ok)throw new Error("Manifest HTTP "+response.status);return response.json()}).then(function(manifest){var entry=new URL(manifest.entry,manifestURL);if(entry.origin!==location.origin||!entry.pathname.startsWith(manifestURL.pathname.replace(/[^/]+$/,""))||!entry.pathname.endsWith(".js"))throw new Error("Invalid application entry");return import(entry.href)}).catch(function(error){console.error("Sugar Atelier resource:",error);window.sugarBootError("三维资源暂时无法获取，请重新尝试。","resource")});
+ window.sugarStart=function(entry){if(started)return;started=true;window.sugarBootPhase("resource");var moduleURL=new URL(entry,location.href);
+  if(moduleURL.origin!==location.origin||!moduleURL.pathname.endsWith("/assets/gallery.js")){window.sugarBootError("三维资源入口异常，请重新尝试。","resource");return}
+  if(attempt>0)moduleURL.searchParams.set("retry",url.searchParams.get("_reload")||Date.now().toString(36));
+  import(moduleURL.href).catch(function(error){console.error("Sugar Atelier startup:",error);window.sugarBootError(phase==="resource"?"三维资源暂时无法获取，请重新尝试。":"三维场景初始化失败，请重新尝试。",phase==="resource"?"resource":"scene")});
  };
- window.addEventListener("error",function(e){if(body.dataset.boot!=="loading")return;var s=e.target;if(s instanceof HTMLScriptElement&&s.type==="module"&&s.src&&new URL(s.src,location.href).origin===location.origin)window.sugarBootError("三维资源暂时无法获取，请重新尝试。","resource");},true);
  window.addEventListener("online",function(){if(pending&&!settled){clearTimeout(pending);reload(attempt+1)}});
  retry.onclick=function(){clear();reload(0)};
  if(attempt>0)status.textContent="正在重新连接糖画馆…";watchdog();

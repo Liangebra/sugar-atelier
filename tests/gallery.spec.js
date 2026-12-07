@@ -9,18 +9,20 @@ test('desktop scroll journey, drawing controls and rendered frames',async({page}
 test('mobile layout and scroll',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.locator('#world')).toHaveAttribute('data-rendered','true',{timeout:45000});await expect(page.locator('body')).toHaveAttribute('data-render-mode','full');await expect(page.locator('#opening')).toBeHidden();await page.screenshot({path:'artifacts/mobile-home.png'});await page.evaluate(()=>window.scrollTo({top:document.getElementById('workshop').offsetTop,behavior:'instant'}));await expect(page.locator('#world')).toHaveAttribute('data-station','2',{timeout:20000});await expect(page.locator('#world')).toHaveAttribute('data-settled','true',{timeout:30000});await page.screenshot({path:'artifacts/mobile-workshop.png'});await page.getByRole('button',{name:'小鱼',exact:true}).click();await page.getByRole('button',{name:'收藏到记忆馆'}).click();await expect(page.locator('body')).toHaveAttribute('data-memory-count',/^[1-9]/);await page.reload();await expect(page.locator('body')).toHaveAttribute('data-memory-count',/^[1-9]/,{timeout:45000});await expect(page.locator('#world')).toHaveAttribute('data-station','0',{timeout:20000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()});
 
 test('opening cover remains until real 3D initialization, and WebGL failure offers retry',async({page})=>{
- await page.route('**/assets/*.js',async route=>{await new Promise(resolve=>setTimeout(resolve,1500));await route.continue()});
+ await page.route(/\/assets\/gallery\.js(?:\?|$)/,async route=>{await new Promise(resolve=>setTimeout(resolve,1500));await route.continue()});
  await page.goto('/',{waitUntil:'commit'});await expect(page.locator('#opening')).toBeVisible();await page.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'Unrelated browser script error',error:new Error('Unrelated')})));await expect(page.locator('body')).toHaveAttribute('data-boot','loading');await expect(page.locator('#illustration-fallback')).toHaveCount(0);
  await expect(page.locator('body')).toHaveAttribute('data-boot','ready',{timeout:60000});await expect(page.locator('#opening')).toBeHidden();
  await page.unrouteAll();await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(/^webgl/.test(type))return null;return original.call(this,type,...args)}});
  await page.goto('/?_bootTry=4');await expect(page.locator('body')).toHaveAttribute('data-boot','error');await expect(page.getByRole('button',{name:'重新加载'})).toBeVisible();await expect(page.locator('#illustration-fallback')).toHaveCount(0)
 });
 
-test('transient manifest and module failures recover automatically',async({page})=>{
- let manifestFailures=0,moduleFailures=0;
- await page.route('**/boot-manifest.json?*',async route=>{if(manifestFailures++===0)return route.fulfill({status:503,body:'temporary'});return route.continue()});
- await page.route('**/assets/*.js',async route=>{if(moduleFailures++===0)return route.abort('failed');return route.continue()});
+test('startup does not depend on manifest; transient bundle failure recovers',async({page})=>{
+ let manifestRequests=0,moduleRequests=0;
+ await page.route('**/boot-manifest.json*',async route=>{manifestRequests++;return route.fulfill({status:503,body:'unavailable'})});
+ await page.route(/\/assets\/gallery\.js(?:\?|$)/,async route=>{if(moduleRequests++===0)return route.abort('failed');return route.continue()});
  await page.goto('/');await expect(page.locator('body')).toHaveAttribute('data-boot','ready',{timeout:90000});
  await expect(page.locator('#world')).toHaveAttribute('data-rendered','true');await expect(page.locator('#opening')).toBeHidden();
- expect(manifestFailures).toBeGreaterThanOrEqual(3);expect(moduleFailures).toBeGreaterThan(1);expect(new URL(page.url()).searchParams.has('_bootTry')).toBeFalsy();
+ expect(manifestRequests).toBe(0);expect(moduleRequests).toBeGreaterThan(1);expect(new URL(page.url()).searchParams.has('_bootTry')).toBeFalsy();
+ await expect(page.locator('style[data-gallery-style]')).toHaveCount(1);
+ await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0);
 });
