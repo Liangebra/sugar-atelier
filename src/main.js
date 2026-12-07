@@ -2,6 +2,7 @@ import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
+import {startBrandParticles} from './brand-particles.js';
 import {loadMemory,saveMemory} from './kinetics.js';
 import {sampleShot,createLighting,installGroundLight,createCinemaPass,titleVisibility} from './cinematography.js';
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
@@ -19,8 +20,8 @@ function readScroll(){
  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);document.documentElement.style.setProperty('--progress',Math.min(100,y/max*100)+'%')
 }
 window.addEventListener('scroll',readScroll,{passive:true});window.addEventListener('resize',readScroll);readScroll();
-let failed=false,firstFrame=false;function fail(error){if(failed)return;failed=true;console.error('Sugar Atelier 3D:',error);clearTimeout(window.sugarBootTimer);document.body.dataset.renderMode='error';setDraw(false);window.sugarBootError?.('无法启动三维糖画馆，请使用支持 WebGL 2 的浏览器并重新加载。')}
-function openGallery(){if(firstFrame||failed)return;firstFrame=true;clearTimeout(window.sugarBootTimer);const opening=$('#opening');$('#opening-retry').hidden=true;document.body.dataset.boot='ready';setTimeout(()=>{if(document.body.dataset.boot==='ready')opening.hidden=true},reduced?0:500)}
+let failed=false,firstFrame=false;function fail(error){if(failed)return;failed=true;console.error('Sugar Atelier 3D:',error);clearTimeout(window.sugarBootTimer);document.body.dataset.renderMode='error';setDraw(false);const reason=/context lost/i.test(String(error))?'context-lost':/webgl|context/i.test(String(error))?'webgl':'scene';const message=reason==='webgl'?'无法建立 WebGL 2 渲染环境，请重新加载或检查浏览器硬件加速。':reason==='context-lost'?'三维渲染环境已中断，请重新加载。':'三维场景初始化失败，请重新加载。';window.sugarBootError?.(message,reason)}
+function openGallery(){if(firstFrame||failed)return;firstFrame=true;delete document.body.dataset.bootReason;clearTimeout(window.sugarBootTimer);const opening=$('#opening');$('#opening-retry').hidden=true;document.body.dataset.boot='ready';setTimeout(()=>{if(document.body.dataset.boot==='ready')opening.hidden=true},reduced?0:500)}
 try{
  const canvas=$('#world'),foregroundCanvas=$('#foreground');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.40));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.88;renderer.outputColorSpace=T.SRGBColorSpace;
@@ -47,9 +48,9 @@ try{
  window.addEventListener('pointerup',e=>{if(startTouch?.id===e.pointerId&&e.pointerType!=='mouse'&&Math.hypot(e.clientX-startTouch.x,e.clientY-startTouch.y)<9)hitArt(e);startTouch=null},{passive:true});window.addEventListener('pointercancel',()=>{startTouch=null},{passive:true});
  window.addEventListener('pointermove',e=>{pointerX=(e.clientX/innerWidth-.5);pointerY=(e.clientY/innerHeight-.5);if(e.pointerType==='mouse'&&e.buttons===1)hitArt(e)},{passive:true});
  $('#touch-clay').onclick=()=>{gallery.pressFlower();notice('黏土花轻轻回弹')};$('#pluck-sugar').onclick=()=>{gallery.pluckSugar();notice('糖丝轻轻摇曳')};if(reduced){$('#touch-clay').hidden=true;$('#pluck-sugar').hidden=true}
- const clock=new T.Clock(),shot={};
+ const clock=new T.Clock(),shot={};startBrandParticles();
  function frame(){if(failed)return;try{
-  const dt=Math.min(clock.getDelta(),.05),t=reduced?0:clock.elapsedTime;scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:Math.min(1,dt*7.5));
+  const dt=Math.min(clock.getDelta(),.05),t=reduced?0:clock.elapsedTime;const editorialOnly=firstFrame&&$('#offerings').getBoundingClientRect().top<=0;canvas.dataset.paused=String(editorialOnly);if(editorialOnly){requestAnimationFrame(frame);return;}scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:Math.min(1,dt*7.5));
   const isMobile=mobile();sampleShot(scrollNow,camera.aspect,isMobile,drawMode,reduced,pointerX,pointerY,shot);
   camera.position.copy(shot.eye);camera.lookAt(shot.aim);if(Math.abs(camera.fov-shot.fov)>.01){camera.fov=shot.fov;camera.updateProjectionMatrix()}
   scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
