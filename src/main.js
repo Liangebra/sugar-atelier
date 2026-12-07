@@ -2,6 +2,7 @@ import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
+import {headerState} from './header-state.js';
 import {startBrandParticles} from './brand-particles.js';
 import {loadSculptPack} from './sculpt-pack.js';
 import {loadMemory,saveMemory} from './kinetics.js';
@@ -17,9 +18,12 @@ function readScroll(){
  const y=window.scrollY,offsets=sections.map(s=>s.offsetTop);let k=0;while(k<offsets.length-1&&y>=offsets[k+1])k++;
  const frac=k===offsets.length-1?0:Math.max(0,Math.min(1,(y-offsets[k])/(offsets[k+1]-offsets[k])));
  scrollTarget=k+frac;active=Math.min(4,Math.round(scrollTarget));document.body.dataset.activeChapter=String(active);
- const editorialNav=editorial.getBoundingClientRect().top<=header.offsetHeight;
- document.body.dataset.headerMode=editorialNav?'editorial':'gallery';
- nav.forEach((n,i)=>{if(!editorialNav&&i===active)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')});
+ const hs=headerState(editorial.getBoundingClientRect().top,header.offsetHeight);
+ header.style.setProperty('--header-blend',hs.blend.toFixed(4));
+ header.style.setProperty('--header-ink',hs.ink.toFixed(4));
+ header.style.setProperty('--header-edge',hs.edge.toFixed(4));
+ document.body.dataset.headerMode=hs.mode;
+ nav.forEach((n,i)=>{if(hs.mode!=='editorial'&&i===active)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')});
  sections.forEach((s,i)=>{const v=titleVisibility(scrollTarget,i,reduced);s.style.setProperty('--visibility',String(v));s.style.setProperty('--caption-reveal',String(reduced?1:Math.pow(v,1.55)));s.style.setProperty('--detail-reveal',String(reduced?1:Math.pow(v,2.25)))});
  if(active!==2&&drawMode)setDraw(false);
  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);document.documentElement.style.setProperty('--progress',Math.min(100,y/max*100)+'%')
