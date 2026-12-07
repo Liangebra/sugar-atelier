@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {portraitFrame,guidePose} from './storyboard.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
 // Continuous velocity modulation: linger at the composed station, accelerate through the doorway.
@@ -23,7 +24,8 @@ export function sampleShot(progress,aspect=1.5,mobile=false,draw=false,reduced=f
  // Look ahead into the next room before its title appears; return to the exhibit's focal plane at the station.
  const lead=Math.sin(Math.PI*u)**2;aim.x+=lead*[.40,.38,-.58,.45][i];focus.x+=lead*[.30,.23,-.40,.25][i];focus.z-=lead*1.25;
  let fov=mix(a.fov,b.fov,s)+7*trans;
- if(mobile){const focal=[2.25,1.8,2.35,-2.25,2.5],fx=mix(focal[i],focal[j],s)*(1-.82*trans);eye.x=fx;aim.x=fx;eye.y=mix(i===2?3.65:3.1,j===2?3.65:3.1,s);eye.z=z+Math.max(12.3,5.9/aspect);aim.z=z-.2;aim.y=3.95;fov=58}
+ if(mobile){const frame=portraitFrame(aspect,i,j,s),fx=frame.x*(1-.82*trans);eye.x=fx;aim.x=fx;eye.y=frame.eyeY;eye.z=z+frame.distance;aim.z=z-.2;aim.y=frame.aimY;fov=58}
+ if(i===0&&!draw&&!reduced){const guide=guidePose(p);const attention=.62*trans;focus.lerp(new T.Vector3(guide.x,guide.y,guide.z),attention);if(!mobile){aim.x+=.22*trans*(guide.x-aim.x);aim.y+=.18*trans*(guide.y-aim.y)}}
  if(draw){const fx=mobile?2.35:.54;eye.set(mobile?2.35:-.30,mobile?4.7:4.6,-36+Math.max(mobile?10.4:8.5,mobile?4.8/aspect:0));aim.set(fx,mobile?2.3:1.65,-35.9);focus.set(2.35,1.57,-35.9);fov=mobile?58:48}
  if(!reduced&&!draw){eye.x+=pointerX*.22;eye.y+=pointerY*.12;aim.x+=pointerX*.08}
  out.eye=eye;out.aim=aim;out.focus=focus;out.fov=fov;out.z=z;out.transition=trans;out.narrative=p;out.exposure=mix(a.exposure,b.exposure,s);

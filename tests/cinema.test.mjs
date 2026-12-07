@@ -8,3 +8,6 @@ import {Group,MeshBasicMaterial} from 'three';import {makeFusion,fusionDistance}
 for(let i=0;i<4;i++){assert.equal(narrativeProgress(i),i);assert(narrativeProgress(i+.1)<i+.1);assert(narrativeProgress(i+.9)>i+.9);assert.equal(titleVisibility(i,i),1);assert.equal(titleVisibility(i+.6,i),0)}assert.equal(narrativeProgress(4),4);console.log('Narrative pacing and layered title visibility passed.');
 
 for(let i=0;i<=400;i++){const p=i/100,s=sampleShot(p,.46,true);assert(s.eye.toArray().every(Number.isFinite));assert(s.fov===58);assert(s.eye.distanceTo(s.aim)>4)}console.log('Portrait narrative framing passed.');
+
+import {guidePose,portraitFrame,familyPose} from '../src/storyboard.js';
+for(let i=0;i<=100;i++){const g=guidePose(i/100);assert(Object.values(g).every(Number.isFinite));if(Math.abs(g.z+7.5)<.6)assert(Math.abs(g.x)+1.4*g.scale<3.85)}assert.equal(guidePose(1).z,-17.6);assert(portraitFrame(.46,0,1,0).distance>portraitFrame(.46,2,3,0).distance);assert(familyPose(1,'guide',1).reach>familyPose(1,'guide',0).reach);console.log('Guide passage clearance and family pose tests passed.');

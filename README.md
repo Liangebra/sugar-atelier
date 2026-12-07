@@ -26,3 +26,5 @@ Version 0.6 adds indexed implicit-surface sculpting with gradient normals for co
 A small workshop sugar sculpture uses marching cubes to rebuild a two-source implicit field at up to 15 Hz; it is a stylized fusion/separation effect, not a mass-conserving fluid solver.
 
 0.10: child-specific rounded implicit facial geometry, larger heads, blinking eyes and sculpted locks; fresh coral/mint/sky/amber art direction; continuous camera velocity modulation, layered title reveals and a single butterfly traveling from the entrance into the gallery. No new external assets or UI screens.
+
+0.11: scroll-linked character gaze and gestures, guide butterfly doorway clearance, continuous sugar-colored floor inlay, independent portrait shot framing, and settled-frame screenshot verification. The animation remains reversible and uses no external assets.
