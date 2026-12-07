@@ -7,7 +7,7 @@ import {ease,advance,sanitizePaths} from './kinetics.js';
 import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
 import {makeFusion} from './fusion.js';
 import {guidePose,familyPose} from './storyboard.js';
-import {faceGeometry,faceSurfaceZ,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
+import {faceGeometry,faceSurfaceZ,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry,sugarArchPath,sugarArchProfile} from './sculpt.js';
 const C={white:0xfff5e7,plaster:0xf6d4ae,cream:0xffe8c5,peach:0xff9b72,coral:0xe95c31,mint:0x7eaf69,leaf:0x4d8b4e,blue:0x68c1f5,lilac:0xe8c6a2,wood:0xc7905b,skin:0xffcda2,hair:0x503025,ink:0x29201d,amber:0xffa514};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
 const gold=new T.MeshPhysicalMaterial({color:0xff9609,roughness:.12,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xe77902),attenuationDistance:.78,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
@@ -66,11 +66,9 @@ function person(p,x,y,z,s,{child=false,shirt=C.mint,hair='short',seated=false}={
   // No blush or separate cheek disks: the rounded skin surface carries its own soft shadows.
  }
  tube(head,[[-.067,-.139],[-.035,-.162],[0,-.169],[.035,-.162],[.067,-.139]].map(([x,y])=>feature(x,y,.004)),.012,lipMat);
- // Three broad sculpted locks instead of a row of equal cylindrical strands.
- for(let i=0;i<3;i++){const v=(i-1)*.14,lock=ball(head,hairMat,v+.026,.286,.240,.112,.168,.107);lock.rotation.z=-.43+i*.12;
-  const pts=[[v-.026,.382,.254],[v+.034,.313,.339],[v+.068,.237,.313]];tube(head,pts,.006,0x80574a)}
+ // The fringe and bun are sculpted into the hair volume, with fine carved ridges.
+ if(hair==='bun'){const bow=group(head,.18,.48,-.12);bow.rotation.z=-.22;for(const sign of [-1,1]){const l=ball(bow,C.coral,sign*.071,0,0,.083,.055,.048);l.rotation.z=sign*.36}ball(bow,C.peach,0,0,.026,.035)}
 
- if(hair==='bun'){for(let i=0;i<5;i++){const xx=-.17+i*.069;tube(head,[[xx,.43,-.32],[xx+.025,.57,-.20],[xx+.04,.49,-.028]],.037,hairMat)}const bow=group(head,.19,.45,-.12);for(const sign of [-1,1]){const l=ball(bow,C.coral,sign*.105,0,0,.118,.074,.066);l.rotation.z=sign*.45}ball(bow,C.peach,0,0,.04,.05)}
  else if(child){const cap=ball(head,C.cream,0,.38,-.055,.423,.149,.34);cap.rotation.z=-.12;const brim=ball(head,C.cream,.06,.32,.235,.326,.047,.185);brim.rotation.z=-.10;tube(head,[[-.32,.387,-.025],[-.16,.477,.10],[.06,.485,.12],[.29,.40,.045]],.010,0xc6a67d);ball(head,C.wood,.23,.405,.19,.036,.036,.025)}
  const hands=[];for(const sign of [-1,1]){const arm=group(g,sign*.32,shoulder-.23,.09);tube(arm,[[0,0,0],[sign*.08,-.16,.11],[sign*.035,-.27,.28]],.105,shirt);const hand=mesh(arm,handGeometry(),skinMat,sign*.035,-.27,.30);hand.rotation.z=sign*.22;hand.scale.setScalar(child?1.04:1);hands.push({arm,sign})}
  return {g,head,hands,update(t,role='',arrival=1){const pose=familyPose(t,role,arrival);head.rotation.y=pose.yaw+.065*Math.sin(t*.75);head.rotation.x=pose.pitch;head.rotation.z=pose.tilt+.025*Math.sin(t*.8);const blink=1-.92*Math.exp(-Math.pow(((t+z*.31+4.2)%5.6-2.8)/.105,2));for(const eye of eyes)eye.scale.y=blink;for(const {arm,sign} of hands){const reach=role==='guide'?(sign===1?pose.reach:0):(role==='adult'&&sign===1||role==='child'&&sign===-1?pose.reach:0);arm.rotation.x=-reach+.065*Math.sin(t*.9+sign*.7);arm.rotation.z=role==='guide'&&sign===1?.30*reach:0}}}
@@ -87,25 +85,27 @@ function arch(p,z,col=C.plaster,opening=3.6){const g=group(p,0,0,z);
 }
 function room(scene,z,col){const g=group(scene,0,0,z);arch(g,-7.5,col,3.85);for(const sign of [-1,1]){box(g,col,sign*7.5,2.6,-.9,.42,5.2,12.0,.12);for(let i=0;i<2;i++){const zz=3-i*6;box(g,C.cream,sign*7.13,2.5,zz,.45,5.0,.55,.12)}}return g}
 function sugarPortal(p,x,y,z){const g=group(p,x,y,z);
- const material=amber.clone();material.side=T.DoubleSide;const portal=mesh(g,sugarArchGeometry(),material);portal.castShadow=false;
- const ribbon=flowingTube(g,gold,100,14);const sample=(u,t,o)=>{const a=Math.PI*(1-u);o.set(Math.cos(a)*(2.94+.12*Math.sin(a*4)),.35+Math.pow(Math.sin(a),.82)*3.72+.065*Math.sin(u*12-t),.14+.31*Math.sin(a*2+t*.5))};
- const glint=tube(g,[[-2.66,.28,.20],[-2.50,1.35,.36],[-1.67,2.86,.37],[-.40,3.77,.29],[.95,3.34,.16],[2.21,1.97,.13],[2.67,.33,.17]],.032,gold);
- return {g,update(t){ribbon.update(sample,u=>.040+.035*Math.sin(Math.PI*u),t);g.scale.y=1+.008*Math.sin(t*.9)}}
+ const material=amber.clone();material.color.setHex(0xffbd42);material.roughness=.095;material.thickness=.34;material.transmission=.62;material.attenuationColor.setHex(0xffb52d);material.attenuationDistance=1.65;
+ const portal=mesh(g,sugarArchGeometry(),material);portal.castShadow=false;
+ const path=sugarArchPath(),ribbon=flowingTube(g,gold,120,10);
+ // A narrow filament follows the same sculpted stream rather than tracing an independent circle.
+ const tangent=new T.Vector3();const sample=(u,t,o)=>{path.getPointAt(u,o);path.getTangentAt(u,tangent);const w=sugarArchProfile(u).width,n=new T.Vector3(-tangent.y,tangent.x,0).normalize();o.addScaledVector(n,w*.62);o.z+=.095*Math.sin(Math.PI*u);o.y=Math.max(.035,o.y);};
+ return {g,update(t){ribbon.update(sample,u=>.018+.013*Math.sin(Math.PI*u),t)}}
 }
 function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<4;i++)ball(g,C.white,(i-1.5)*.35,.12*Math.sin(i*1.5),0,.37,.25+.07*(i%2),.27);return g}
 export const stations=[0,-18,-36,-54,-72];
 export function buildGallery(scene,{seed=1}={}){
  const rooms=[],updates=[],objects=[],tactile=[],phase=sessionPhase(seed);let sugarFlow,contactDepth=0,guide,guideLean=0;const floor=mesh(scene,new T.PlaneGeometry(30,120),C.white,0,-.015,-35,false);floor.rotation.x=-Math.PI/2;
- for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xffe2bd,0xffe9c7,0xffdcb7,0xb8e1fa,0xffe1c0][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
+ for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xffe2bd,0xbce4fa,0xffdcb7,0x8bc6f0,0xffe1c0][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
  // One thin floor inlay continues the opening sugar trail through the museum.
  // Keep it beneath the sightline and outside the interactive drawing surface.
- for(let i=0;i<4;i++){const p=rooms[i],line=tube(p,[[i===0?2.8:0,.045,-4],[.78,.045,-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,clay(0xe9a55b));line.castShadow=false;}
+ for(let i=0;i<4;i++){const p=rooms[i],line=tube(p,[[i===0?.78:0,.055,i===0?-6:-4],[i===0?.38:.78,.045,i===0?-7:-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,clay(0xe9a55b));line.castShadow=false;}
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
- {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);portal.g.scale.set(1.14,1.13,1.10);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
- const visitor=person(p,.28,0,3.10,1.40,{child:true,shirt:C.cream,hair:'bun'});visitor.g.rotation.y=.71;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
- branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
+ {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);portal.g.scale.set(1,1,1);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
+ const visitor=person(p,1.25,0,2.45,1.33,{child:true,shirt:C.cream,hair:'bun'});visitor.g.rotation.y=-.14;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
+ branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
- {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04,C.plaster);const fbase=pedestal(p,4.15,-.75,.65,.72,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
+ {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04,C.cream);const fbase=pedestal(p,4.15,-.75,.65,.72,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
  const high=pedestal(p,3.05,-2.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.65,C.coral);floral.rotation.z=.22;for(const pet of floral.children.slice(0,5)){const controller=makeTactile(pet);pet.userData.tactile=controller;tactile.push(controller)}updates[1].push((t,dt,state)=>{contactDepth=0;for(const item of tactile)contactDepth=Math.max(contactDepth,item.update(dt,state.reduced));floral.rotation.z=.22+.025*Math.sin(t*.8+phase)});
  const stand=pedestal(p,-.15,-2.8,.48,.55,C.peach);branch(stand.g,0,stand.y,0,.72);}
  // 03 Workshop: a real drawable plate on the table, with two sculpted people.

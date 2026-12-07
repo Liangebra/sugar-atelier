@@ -37,13 +37,32 @@ function faceParts(child){return child?[[0,.004,0,.407,.397,.373],[0,-.115,.025,
 export function faceGeometry(child){return sculpt('round-face-v12-'+child,faceParts(child),[-.52,-.46,-.42,.52,.49,.47],{blend:.075,detail:52})
 }
 export function faceSurfaceZ(child,x,y){const field=fused(faceParts(child),.075);let lo=.04,hi=.47;for(let i=0;i<28;i++){const mid=(lo+hi)*.5;if(field(x,y,mid)<0)lo=mid;else hi=mid}return (lo+hi)*.5}
-export function hairGeometry(bun){const parts=[[0,.105,-.079,.432,.382,.361],[-.203,.232,.057,.228,.239,.241,.43],[.18,.254,.051,.239,.220,.243,-.43]];if(bun)parts.push([-.065,.444,-.215,.257,.228,.227]);return sculpt('round-hair-v12-'+bun,parts,[-.55,-.37,-.53,.55,.75,.43],{blend:.09,detail:48,cut:(x,y,z)=>{const hairline=.102+.19*Math.max(0,z/.37)+.045*Math.cos(x*8);const h=Math.max(0,Math.min(1,(z+.06)/.18));return mix(-.235,hairline,h*h*(3-2*h))-y}})}
+export function hairGeometry(bun){
+ const key='hair-v14-'+bun;if(cache.has(key))return cache.get(key);
+ const parts=[[0,.102,-.105,.426,.384,.367],[-.205,.235,.059,.225,.235,.245,.38],[.17,.253,.056,.238,.222,.245,-.38],[-.09,.285,.122,.222,.168,.228,-.36]];
+ if(bun)parts.push([-.075,.445,-.226,.255,.229,.225]);
+ const base=fused(parts,.087);
+ const field=(x,y,z)=>{
+  const front=Math.max(0,Math.min(1,(z+.06)/.22)),h=front*front*(3-2*front);
+  const hairline=.088+.185*Math.max(0,z/.39)+.033*Math.cos(x*8+.6)-.065*Math.exp(-Math.pow((x+.13)/.13,2));
+  const ridges=.0055*Math.pow(.5+.5*Math.cos(65*x+18*y+4*Math.sin(5*y)),5)*h;
+  return Math.max(base(x,y,z)+ridges,mix(-.235,hairline,h)-y)
+ };
+ const geo=meshField(field,[-.56,-.37,-.56,.56,.75,.48],58);cache.set(key,geo);return geo
+}
 export function garmentGeometry(seated){const hip=seated?.32:.48,shoulder=seated?.88:1.15;return sculpt('garment-'+seated,[[0,hip+.12,0,.29,.22,.24],[0,(hip+shoulder)/2,0,.33,(shoulder-hip)/2+.13,.235],[-.285,shoulder-.14,.045,.13,.23,.14,-.41],[.285,shoulder-.14,.045,.13,.23,.14,.41]],[-.53,hip-.15,-.32,.53,shoulder+.20,.34],{blend:.105,detail:36})}
 export function handGeometry(){return sculpt('hand',[[0,0,0,.095,.085,.105],[-.064,.015,.048,.049,.066,.051],[.035,-.025,.064,.067,.053,.057]],[-.14,-.12,-.12,.14,.12,.15],{blend:.038,detail:26})}
 // Broad, asymmetrical ribbon arch, closed in cross-section, with hand-poured variation.
-export function sugarArchGeometry(){if(cache.has('sugar-arch'))return cache.get('sugar-arch');const n=100,m=28,positions=[],uv=[],indices=[];
- for(let i=0;i<=n;i++){const u=i/n,a=Math.PI*(1-u);const x=2.65*Math.cos(a),y=.035+3.54*Math.pow(Math.sin(a),.82),z=.22*Math.sin(2*a)+.22*Math.sin(5*a);
-  const nx=Math.cos(a),ny=Math.sin(a),rad=.30+.20*Math.pow(Math.sin(a),.8)+.064*Math.sin(11*u),depth=.22+.16*Math.sin(a)+.08*Math.cos(8*u);
-  for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,r=rad*(1+.10*Math.sin(3*b+u*13));positions.push(x+nx*r*Math.cos(b),y+ny*r*Math.cos(b),z+depth*Math.sin(b));uv.push(u,j/m);if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;indices.push(k,k+1,l,k+1,l+1,l)}}}
- for(const i of [0,n]){const center=positions.length/3,a=Math.PI*(1-i/n);positions.push(2.65*Math.cos(a),.035,0);uv.push(i/n,.5);for(let j=0;j<m;j++){const k=i*(m+1)+j;if(i===0)indices.push(center,k+1,k);else indices.push(center,k,k+1)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();cache.set('sugar-arch',g);return g}
+// A single asymmetrical sugar stream: floor, rising fold, canopy, descending
+// fold and floor inlay. The profile is wide and shallow, not a circular pipe.
+export function sugarArchPath(){return new T.CatmullRomCurve3([
+ [-2.75,.10,2.35],[-2.32,.23,1.18],[-2.30,1.27,.60],[-1.94,2.79,.27],[-.83,3.89,-.06],[.57,4.03,-.34],[1.89,3.15,-.68],[2.56,1.68,-1.22],[2.61,.16,-2.18],[1.49,.063,-3.47],[-1.47,.055,-5.10]
+ ].map(v=>new T.Vector3(...v)),false,'centripetal')}
+export function sugarArchProfile(u){const a=Math.sin(Math.PI*u);return {width:.055+.45*Math.pow(Math.max(0,a),1.3)+.10*Math.sin(3*Math.PI*u)**2,depth:.026+.15*a*a}}
+export function sugarArchGeometry(){const key='sugar-stream-v14';if(cache.has(key))return cache.get(key);
+ const curve=sugarArchPath(),n=156,m=32,positions=[],uv=[],indices=[],centers=[];
+ for(let i=0;i<=n;i++){const u=i/n,c=curve.getPointAt(u),t=curve.getTangentAt(u),normal=new T.Vector3(-t.y,t.x,0);if(normal.lengthSq()<1e-6)normal.set(1,0,0);normal.normalize();const binormal=t.clone().cross(normal).normalize(),{width,depth}=sugarArchProfile(u);centers.push(c);
+  for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,w=width*(1+.14*Math.sin(2*b+u*11));const v=c.clone().addScaledVector(normal,w*Math.cos(b)).addScaledVector(binormal,depth*Math.sin(b));v.y=Math.max(.012,v.y);positions.push(v.x,v.y,v.z);uv.push(u,j/m);if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;indices.push(k,k+1,l,k+1,l+1,l)}}}
+ for(const i of [0,n]){const center=positions.length/3,c=centers[i];positions.push(c.x,c.y,c.z);uv.push(i/n,.5);for(let j=0;j<m;j++){const k=i*(m+1)+j;if(i===0)indices.push(center,k+1,k);else indices.push(center,k,k+1)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);return g
+}

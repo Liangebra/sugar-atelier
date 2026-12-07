@@ -6,10 +6,10 @@ const smooth=t=>t*t*(3-2*t);
 export function narrativeProgress(p){p=clamp(p,0,4);const k=Math.min(3,Math.floor(p)),u=p-k;return k+u-.68*Math.sin(2*Math.PI*u)/(2*Math.PI)}
 export function titleVisibility(progress,station,reduced=false){if(reduced)return 1;const d=progress-station;return 1-smooth(clamp((Math.abs(d)-(d<0?.05:.10))/(d<0?.47:.38),0,1))}
 const shots=[
- {eye:[-.85,2.75,9.25],aim:[.65,2.18,-.45],focus:[2.25,2.08,-.90],fov:45,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xffe7c9,exposure:.92},
- {eye:[-.55,3.06,-9.25],aim:[.56,2.27,-18.45],focus:[1.40,2.19,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff1da,keyPower:2.8,fill:0xc2e8d9,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xffead0,exposure:.91},
+ {eye:[-.85,2.75,9.25],aim:[.78,2.23,-.45],focus:[1.55,2.05,1.45],fov:45,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xffe7c9,exposure:.92},
+ {eye:[-.55,3.06,-9.25],aim:[.56,2.27,-18.45],focus:[1.40,2.19,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff3d9,keyPower:2.8,fill:0xc2e8ff,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xd2efff,exposure:.91},
  {eye:[-.30,4.05,-26.9],aim:[.66,2.18,-36.2],focus:[2.35,2.05,-36.3],fov:46,key:[-3.1,7.4,3.7],keyColor:0xffdab8,keyPower:2.55,fill:0xffdfe0,fillPower:.60,rim:0xffc483,rimPower:.9,bg:0xffe0c2,exposure:.91},
- {eye:[.72,2.78,-44.8],aim:[-.57,2.06,-54.5],focus:[-2.25,1.85,-54.2],fov:43,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xbfe7ff,exposure:.92},
+ {eye:[.72,2.78,-44.8],aim:[-.57,2.06,-54.5],focus:[-2.25,1.85,-54.2],fov:43,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xaddaff,exposure:.92},
  {eye:[-.55,2.84,-63.3],aim:[.58,2.14,-72.4],focus:[2.50,1.82,-72],fov:43,key:[-4.5,6.3,3.5],keyColor:0xffdfba,keyPower:2.6,fill:0xf8d4c8,fillPower:.55,rim:0xffc07e,rimPower:1.35,bg:0xffe6c8,exposure:.91}
 ];
 function tangent(k,field,d){if(k===0||k===4)return 0;return (shots[k+1][field][d]-shots[k-1][field][d])*.5}

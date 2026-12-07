@@ -50,7 +50,7 @@ try{
  $('#touch-clay').onclick=()=>{gallery.pressFlower();notice('黏土花轻轻回弹')};$('#pluck-sugar').onclick=()=>{gallery.pluckSugar();notice('糖丝轻轻摇曳')};if(reduced){$('#touch-clay').hidden=true;$('#pluck-sugar').hidden=true}
  const clock=new T.Clock(),shot={};startBrandParticles();
  function frame(){if(failed)return;try{
-  const dt=Math.min(clock.getDelta(),.05),t=reduced?0:clock.elapsedTime;const editorialOnly=firstFrame&&$('#offerings').getBoundingClientRect().top<=0;canvas.dataset.paused=String(editorialOnly);if(editorialOnly){requestAnimationFrame(frame);return;}scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:Math.min(1,dt*7.5));
+  const elapsed=clock.getDelta(),dt=Math.min(elapsed,.05),t=reduced?0:clock.elapsedTime;const editorialOnly=firstFrame&&$('#offerings').getBoundingClientRect().top<=0;canvas.dataset.paused=String(editorialOnly);if(editorialOnly){requestAnimationFrame(frame);return;}scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:1-Math.exp(-Math.min(elapsed,.75)*7.5));
   const isMobile=mobile();sampleShot(scrollNow,camera.aspect,isMobile,drawMode,reduced,pointerX,pointerY,shot);
   camera.position.copy(shot.eye);camera.lookAt(shot.aim);if(Math.abs(camera.fov-shot.fov)>.01){camera.fov=shot.fov;camera.updateProjectionMatrix()}
   scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
@@ -60,6 +60,6 @@ try{
   if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode,camera.position.z);frontRenderer.render(frontScene,camera)}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode='full';if(!firstFrame){renderer.getContext().flush();requestAnimationFrame(openGallery)}requestAnimationFrame(frame)
  }catch(error){fail(error)}}
- engine={gallery};readScroll();scrollNow=scrollTarget;frame();
+ engine={gallery};if(window.sugarStartAtHome)window.scrollTo({top:0,behavior:'instant'});readScroll();scrollNow=scrollTarget;frame();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(new Error('WebGL context lost'))});
 }catch(error){fail(error)}

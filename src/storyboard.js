@@ -8,7 +8,7 @@ export function guidePose(progress,t=0,phase=0){
 }
 export function familyPose(t,role,arrival=1){
  const q=ease(arrival),beat=.5+.5*Math.sin(t*.72),glance=ease(beat);
- if(role==='guide')return {yaw:.30*q+.055*Math.sin(t*.7),pitch:-.06*q,tilt:-.075*q,reach:q*(.68+.11*Math.sin(t*2.3))};
+ if(role==='guide')return {yaw:.14*q+.045*Math.sin(t*.7),pitch:-.025*q,tilt:-.035*q,reach:q*(.68+.11*Math.sin(t*2.3))};
  if(role==='adult')return {yaw:.15+.10*glance,pitch:.09+.085*(1-glance),tilt:-.05,reach:.22+.10*Math.sin(t*1.1)};
  if(role==='child')return {yaw:-.18-.12*glance,pitch:.10+.075*(1-glance),tilt:.08,reach:.35+.10*Math.sin(t*1.1+.5)};
  return {yaw:0,pitch:0,tilt:0,reach:0};

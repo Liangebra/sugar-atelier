@@ -34,3 +34,5 @@ A small workshop sugar sculpture uses marching cubes to rebuild a two-source imp
 0.13: editorial brand continuation with Swiss grid and Vimo-inspired restrained pointer-ring particles, suspended 3D drawing while the editorial section covers the viewport. Startup errors now originate from the actual module import or renderer, rather than unrelated global script exceptions; slow loading remains recoverable and retry refreshes the HTML URL.
 
 0.13.1: the production HTML obtains the current hashed module entry from a cache-busted release manifest. Transient startup failures keep the branded cover visible and trigger up to four fresh-document retries with increasing delays. A verified first frame clears retry state. Persistent failures remain explicit and allow a manual retry.
+
+0.14: self-hosted generated WebP editorial imagery, unified floor-to-canopy sugar sculpture, sculpted fringe and bun, calmer entrance portrait and alternating warm/blue rooms. Standard navigation and reload start at the entrance, while direct section links still work. Camera easing uses elapsed time to avoid software-renderer timeouts.
