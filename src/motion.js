@@ -61,19 +61,8 @@ export function makeLivingDragon(parent){
  update(0,0);return {root,update,excite(){excitement=1.8}};
 }
 export function enrichWorlds(worlds){
- const ribbons=[],fish=[];
- // Each ribbon is a continuous strand of amber sugar with flowing cross-section.
- for(const idx of [0,1,2,4]){
-  const world=worlds[idx],g=world.group;const ribbon=flowingTube(g,idx===2?sugar:solidSugar,96,10);ribbon.mesh.castShadow=false;
-  const sample=(u,t,p)=>{const a=u*TAU*(idx===2?.85:1.10)+t*.21+idx*.65;const r=idx===2?2.45:2.75+.17*Math.sin(u*9+t*.7);p.set(Math.cos(a)*r,.22+u*(idx===2?2.9:3.55)+.18*Math.sin(a*2+t*.9),Math.sin(a)*r*.66-.35);};
-  const radius=(u,t)=>(.018+.055*Math.pow(Math.sin(Math.PI*u),.72))*(1+.16*Math.sin(u*30-t*3));
-  const drops=[];for(let i=0;i<6;i++){const m=orb(g,solidSugar,0,0,0,.07);m.castShadow=false;drops.push(m)}
-  ribbons.push({idx,ribbon,sample,radius,drops});
- }
- const garden=worlds[1];for(let i=0;i<3;i++){const f=goldFish(garden.group);f.fish.scale.setScalar(.64+i*.13);fish.push({...f,phase:i*TAU/3})}
- const v=new T.Vector3();
- return {update(idx,t,dt){
-  for(const r of ribbons)if(r.idx===idx){r.ribbon.update(r.sample,r.radius,t);r.drops.forEach((m,i)=>{let u=(i/6+t*.095)%1;r.sample(u,t,v);m.position.copy(v)})}
-  if(idx===1)for(const f of fish){const a=t*.38+f.phase;f.fish.position.set(Math.cos(a)*2.7,2.8+Math.sin(a*2)*.4,Math.sin(a)*1.6);f.fish.rotation.y=Math.atan2(-Math.cos(a)*1.6,-Math.sin(a)*2.7);f.tail.rotation.y=Math.sin(t*6+f.phase)*.48}
- }};
+ const ribbon=flowingTube(worlds[2].group,sugar,72,12);ribbon.mesh.castShadow=false;
+ const sample=(u,t,p)=>p.set(-1.75+u*.8+.08*Math.sin(u*7-t*2)*Math.sin(Math.PI*u),1.86-u*1.32+.09*Math.sin(t*.8),-1.32+u*.55);
+ const radius=(u,t)=>.025+.022*Math.sin(Math.PI*u)*(1+.18*Math.sin(u*21-t*3));
+ return {update(idx,t){if(idx===2)ribbon.update(sample,radius,t)}};
 }
