@@ -5,7 +5,11 @@ const cache=new Map();
 const mix=(a,b,h)=>a+(b-a)*h;
 function smoothMin(a,b,k){const h=Math.max(0,Math.min(1,.5+.5*(b-a)/k));return mix(b,a,h)-k*h*(1-h)}
 function ell(x,y,z,e){const [cx,cy,cz,rx,ry,rz,angle=0]=e;const a=x-cx,b=y-cy,c=z-cz,co=Math.cos(angle),si=Math.sin(angle),xx=co*a+si*b,yy=-si*a+co*b;const k0=Math.hypot(xx/rx,yy/ry,c/rz),k1=Math.hypot(xx/(rx*rx),yy/(ry*ry),c/(rz*rz));return k1<1e-8?-Math.min(rx,ry,rz):k0*(k0-1)/k1}
-function fused(parts,k){return (x,y,z)=>{let d=ell(x,y,z,parts[0]);for(let i=1;i<parts.length;i++)d=smoothMin(d,ell(x,y,z,parts[i]),k);return d}}
+// Hoist per-ellipsoid constants out of the hundreds of thousands of field evaluations.
+function fused(parts,k){
+ const compiled=parts.map(([cx,cy,cz,rx,ry,rz,angle=0])=>({cx,cy,cz,ix:1/rx,iy:1/ry,iz:1/rz,ix2:1/(rx*rx),iy2:1/(ry*ry),iz2:1/(rz*rz),co:Math.cos(angle),si:Math.sin(angle),inside:-Math.min(rx,ry,rz)}));
+ return (x,y,z)=>{let d=Infinity;for(let i=0;i<compiled.length;i++){const e=compiled[i],a=x-e.cx,b=y-e.cy,c=z-e.cz,xx=e.co*a+e.si*b,yy=-e.si*a+e.co*b,px=xx*e.ix,py=yy*e.iy,pz=c*e.iz,qx=xx*e.ix2,qy=yy*e.iy2,qz=c*e.iz2;const k0=Math.sqrt(px*px+py*py+pz*pz),k1=Math.sqrt(qx*qx+qy*qy+qz*qz);const v=k1<1e-8?e.inside:k0*(k0-1)/k1;d=i===0?v:smoothMin(d,v,k)}return d}
+}
 const tetra=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]];
 function meshField(field,bounds,n=34){
  const [x0,y0,z0,x1,y1,z1]=bounds,scale=Math.max(x1-x0,y1-y0,z1-z0)/n;
