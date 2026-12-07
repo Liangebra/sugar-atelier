@@ -4,6 +4,7 @@ import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
 import {startFallback} from './fallback.js';
 import {loadMemory,saveMemory} from './kinetics.js';
+import {sampleShot,createLighting,installGroundLight,createCinemaPass} from './cinematography.js';
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=0,scrollTarget=0,scrollNow=0,drawMode=false,stroke=false,engine=null,timer;
@@ -27,15 +28,13 @@ try{
  const renderer=new T.WebGLRenderer({canvas,antialias:!lite,powerPreference:lite?'low-power':'high-performance',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1:1.55));renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.88;renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0xfaf3ec);scene.fog=new T.Fog(0xfaf3ec,18,42);
  const camera=new T.PerspectiveCamera(48,1,.1,65);
- if(!lite){const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.035);scene.environment=env.texture;scene.environmentIntensity=.56;room.dispose();pmrem.dispose();}
- scene.add(new T.HemisphereLight(0xfff4e6,0x9d9ba9,lite?1.75:1.15));
- const sun=new T.DirectionalLight(0xffe3c8,lite?2.8:3.1);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
- const fill=new T.DirectionalLight(0xe1efff,.70);scene.add(fill,fill.target);
+ if(!lite){const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.035);scene.environment=env.texture;scene.environmentIntensity=.64;room.dispose();pmrem.dispose();}
+ const lighting=createLighting(scene,lite);const groundLight=installGroundLight(scene,stations,lite);
  let seed=1;try{seed=Number(sessionStorage.getItem('sugar-atelier.visit'))||Math.floor(Math.random()*2147483646)+1;sessionStorage.setItem('sugar-atelier.visit',String(seed))}catch{}const gallery=buildGallery(scene,{seed});let memory=[];try{memory=loadMemory(window.localStorage)}catch{}gallery.setMemory(memory);document.body.dataset.memoryCount=String(memory.length);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),bumpMap:original.bumpMap||null,bumpScale:original.bumpMap?Math.min(.012,original.bumpScale||.012):0,metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
  let frontRenderer=null,frontScene=null,front=null;
- if(!lite&&innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=1.10;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
- const mobile=()=>innerWidth<=700;
- function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=mobile()?58:48;camera.updateProjectionMatrix();frontRenderer?.setSize(w,h,false)}window.addEventListener('resize',resize);resize();
+ if(!lite&&innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=.88;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
+ const mobile=()=>innerWidth<=700;let cinema=null;if(!lite&&params.get('post')!=='off'&&renderer.extensions.has('EXT_color_buffer_float')){try{cinema=createCinemaPass(renderer)}catch{cinema=null}}
+ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=mobile()?58:48;camera.updateProjectionMatrix();frontRenderer?.setSize(w,h,false);cinema?.resize()}window.addEventListener('resize',resize);resize();
  const ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),0),point=new T.Vector3(),artOrigin=new T.Vector3();
  function getArtPoint(e){gallery.artGroup.updateWorldMatrix(true,false);artOrigin.set(0,gallery.art.y,0);gallery.artGroup.localToWorld(artOrigin);plane.constant=-artOrigin.y;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);if(!ray.ray.intersectPlane(plane,point))return null;return gallery.artGroup.worldToLocal(point.clone())}
  canvas.addEventListener('pointerdown',e=>{if(!drawMode||active!==2||Math.abs(scrollNow-2)>.12)return;const p=getArtPoint(e);if(p&&gallery.art.start(p)){stroke=true;canvas.setPointerCapture(e.pointerId)}});
@@ -49,20 +48,15 @@ try{
  window.addEventListener('pointerup',e=>{if(startTouch?.id===e.pointerId&&e.pointerType!=='mouse'&&Math.hypot(e.clientX-startTouch.x,e.clientY-startTouch.y)<9)hitArt(e);startTouch=null},{passive:true});window.addEventListener('pointercancel',()=>{startTouch=null},{passive:true});
  window.addEventListener('pointermove',e=>{pointerX=(e.clientX/innerWidth-.5);pointerY=(e.clientY/innerHeight-.5);if(e.pointerType==='mouse'&&e.buttons===1)hitArt(e)},{passive:true});
  $('#touch-clay').onclick=()=>{gallery.pressFlower();notice('黏土花轻轻回弹')};$('#pluck-sugar').onclick=()=>{gallery.pluckSugar();notice('糖丝轻轻摇曳')};if(reduced){$('#touch-clay').hidden=true;$('#pluck-sugar').hidden=true}
- const clock=new T.Clock(),palette=[0xfaf3ec,0xeef3e9,0xf9eae4,0xe5f0f6,0xf9eee5].map(v=>new T.Color(v)),color=new T.Color();
- const camPositions=[[-.9,2.65,8.6],[-.75,2.95,8.8],[-.55,3.25,7.8],[.65,2.70,8.8],[-.65,2.8,8.0]];
- const aims=[[.48,2.05,-.5],[.38,2.05,-.5],[.48,1.98,-.4],[-.38,2.0,-.5],[.40,2.05,-.4]];
- const lerp=(a,b,x)=>a+(b-a)*x;
+ const clock=new T.Clock(),shot={};
  function frame(){if(failed)return;try{
   const dt=Math.min(clock.getDelta(),.05),t=reduced?0:clock.elapsedTime;scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:Math.min(1,dt*7.5));
-  const i=Math.min(4,Math.floor(scrollNow)),j=Math.min(4,i+1),f=scrollNow-i,s=f*f*(3-2*f),z=lerp(stations[i],stations[j],f);
-  const a=camPositions[i],b=camPositions[j],c=aims[i],d=aims[j],isMobile=mobile();
-  let x=lerp(a[0],b[0],s),y=lerp(a[1],b[1],s),cz=z+lerp(a[2],b[2],s),tx=lerp(c[0],d[0],s),ty=lerp(c[1],d[1],s),tz=z+lerp(c[2],d[2],s);
-  if(isMobile){const focal=[2.2,2.2,2.35,-2.25,2.5];const fx=lerp(focal[i],focal[j],s);x=fx;y=lerp(3.0,3.6,i===2?1:0);cz=z+Math.max(12.3,5.9/camera.aspect);tx=fx;ty=3.95;tz=z-.2}
-  const parallax=reduced||drawMode?0:1;camera.position.set(x+pointerX*.35*parallax,y+pointerY*.18*parallax,cz);camera.lookAt(tx+pointerX*.12*parallax,ty,tz);
-  color.copy(palette[i]).lerp(palette[j],s);scene.background.copy(color);scene.fog.color.copy(color);
-  sun.position.set(-5,7,z+3);sun.target.position.set(1,0,z);fill.position.set(6,4,z-4);fill.target.position.set(0,1,z);
-  gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX);renderer.render(scene,camera);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
+  const isMobile=mobile();sampleShot(scrollNow,camera.aspect,isMobile,drawMode,reduced,pointerX,pointerY,shot);
+  camera.position.copy(shot.eye);camera.lookAt(shot.aim);if(Math.abs(camera.fov-shot.fov)>.01){camera.fov=shot.fov;camera.updateProjectionMatrix()}
+  scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
+  gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX);
+  if(cinema){try{cinema.render(scene,camera,shot,drawMode,reduced)}catch(error){renderer.setRenderTarget(null);cinema.dispose();cinema=null;renderer.render(scene,camera)}}else renderer.render(scene,camera);
+  canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
   if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode);frontRenderer.render(frontScene,camera)}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode=lite?'lite':'full';requestAnimationFrame(frame)
  }catch(error){fail(error)}}

@@ -23,6 +23,7 @@ jobs:
       - run: node tests/sculpt.test.mjs
       - run: node tests/kinetics.test.mjs
       - run: node tests/tactile.test.mjs
+      - run: node tests/cinema.test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - uses: actions/upload-artifact@v4

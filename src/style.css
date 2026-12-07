@@ -37,3 +37,6 @@ body.no-webgl .tool-hint{display:none}
 .memory-note{font-size:12px;line-height:1.6;font-weight:700;color:#a84b35;margin:0 0 15px;letter-spacing:.02em}.memory-note[hidden]{display:none!important}body.no-webgl .memory-note{display:none}
 
 .quiet-action{display:inline-block;pointer-events:auto;font-size:12px;font-weight:700;color:#a84b35;background:none;border:0;border-bottom:1px solid #a84b3555;margin:9px 0 0 12px;padding:6px 0}.quiet-action:hover{border-color:currentColor}body.no-webgl .quiet-action,.quiet-action[hidden]{display:none!important}#workshop .quiet-action{margin:8px 0 0}@media(max-width:700px){.quiet-action{font-size:11px;margin-left:10px}}
+
+/* The cinema finish is confined to the scene, never the typography. */
+.chapter:before{background:linear-gradient(90deg,#faf8f5ed 0%,#faf8f5ca 17%,#faf8f561 32%,#faf8f500 49%)}.digital:before{background:linear-gradient(270deg,#faf8f5ed 0%,#faf8f5ca 17%,#faf8f561 32%,#faf8f500 49%)}@media(max-width:700px){.chapter:before,.digital:before{background:linear-gradient(180deg,#faf8f5f2 0%,#faf8f5dc 22%,#faf8f54a 42%,#faf8f500 59%)}}
