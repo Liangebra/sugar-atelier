@@ -24,3 +24,5 @@ Version 0.6 adds indexed implicit-surface sculpting with gradient normals for co
 0.9: Continuous Hermite camera path, station-specific lens and three-point light choreography, procedural contact shadows and artistic caustic patterns, desktop depth-aware postprocessing with adaptive direct rendering for mobile. Optical caustics are stylized, not ray-traced. Typography remains a separate crisp layer.
 
 A small workshop sugar sculpture uses marching cubes to rebuild a two-source implicit field at up to 15 Hz; it is a stylized fusion/separation effect, not a mass-conserving fluid solver.
+
+0.10: child-specific rounded implicit facial geometry, larger heads, blinking eyes and sculpted locks; fresh coral/mint/sky/amber art direction; continuous camera velocity modulation, layered title reveals and a single butterfly traveling from the entrance into the gallery. No new external assets or UI screens.

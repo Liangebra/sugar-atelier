@@ -4,7 +4,7 @@ import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
 import {startFallback} from './fallback.js';
 import {loadMemory,saveMemory} from './kinetics.js';
-import {sampleShot,createLighting,installGroundLight,createCinemaPass} from './cinematography.js';
+import {sampleShot,createLighting,installGroundLight,createCinemaPass,titleVisibility} from './cinematography.js';
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=0,scrollTarget=0,scrollNow=0,drawMode=false,stroke=false,engine=null,timer;
@@ -15,7 +15,7 @@ function readScroll(){
  const frac=k===offsets.length-1?0:Math.max(0,Math.min(1,(y-offsets[k])/(offsets[k+1]-offsets[k])));
  scrollTarget=k+frac;active=Math.min(4,Math.round(scrollTarget));document.body.dataset.activeChapter=String(active);
  nav.forEach((n,i)=>{if(i===active)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')});
- sections.forEach((s,i)=>{const delta=Math.abs(scrollTarget-i),v=reduced?1:Math.max(0,Math.min(1,1-delta*.84));s.style.setProperty('--visibility',String(v))});
+ sections.forEach((s,i)=>{const v=titleVisibility(scrollTarget,i,reduced);s.style.setProperty('--visibility',String(v));s.style.setProperty('--caption-reveal',String(reduced?1:Math.pow(v,1.55)));s.style.setProperty('--detail-reveal',String(reduced?1:Math.pow(v,2.25)))});
  if(active!==2&&drawMode)setDraw(false);
  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);document.documentElement.style.setProperty('--progress',Math.min(100,y/max*100)+'%')
 }
@@ -57,7 +57,7 @@ try{
   scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
   gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX);
   if(cinema){try{cinema.render(scene,camera,shot,drawMode,reduced)}catch(error){renderer.setRenderTarget(null);cinema.dispose();cinema=null;renderer.render(scene,camera)}}else renderer.render(scene,camera);
-  canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
+  canvas.dataset.narrative=shot.narrative.toFixed(3);canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
   if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode);frontRenderer.render(frontScene,camera)}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode=lite?'lite':'full';requestAnimationFrame(frame)
  }catch(error){fail(error)}}

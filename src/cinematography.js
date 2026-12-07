@@ -1,27 +1,32 @@
 import * as T from 'three';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
 const smooth=t=>t*t*(3-2*t);
+// Continuous velocity modulation: linger at the composed station, accelerate through the doorway.
+export function narrativeProgress(p){p=clamp(p,0,4);const k=Math.min(3,Math.floor(p)),u=p-k;return k+u-.68*Math.sin(2*Math.PI*u)/(2*Math.PI)}
+export function titleVisibility(progress,station,reduced=false){if(reduced)return 1;const d=progress-station;return 1-smooth(clamp((Math.abs(d)-(d<0?.05:.10))/(d<0?.47:.38),0,1))}
 const shots=[
- {eye:[-.85,2.75,9.25],aim:[.42,2.04,-.45],focus:[2.25,1.95,-.90],fov:46,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xf8efe5,exposure:.92},
- {eye:[-.55,3.06,-9.25],aim:[.48,2.15,-18.45],focus:[1.40,2.15,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff1da,keyPower:2.8,fill:0xc2e8d9,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xe9efe5,exposure:.91},
- {eye:[-.30,4.05,-26.9],aim:[.54,1.96,-36.2],focus:[2.35,1.54,-35.9],fov:48,key:[-3.1,7.4,3.7],keyColor:0xffdab8,keyPower:2.55,fill:0xffdfe0,fillPower:.60,rim:0xffc483,rimPower:.9,bg:0xf6e7e2,exposure:.91},
- {eye:[.72,2.78,-44.8],aim:[-.35,2.04,-54.5],focus:[-2.25,1.85,-54.2],fov:45,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xe2edf5,exposure:.92},
- {eye:[-.55,2.84,-63.3],aim:[.45,2.02,-72.4],focus:[2.50,1.55,-72],fov:43,key:[-4.5,6.3,3.5],keyColor:0xffdfba,keyPower:2.6,fill:0xf8d4c8,fillPower:.55,rim:0xffc07e,rimPower:1.35,bg:0xf8ebde,exposure:.91}
+ {eye:[-.85,2.75,9.25],aim:[.65,2.18,-.45],focus:[2.25,2.08,-.90],fov:45,key:[-4.8,6.6,4],keyColor:0xffe0b8,keyPower:2.65,fill:0xc7ddff,fillPower:.65,rim:0xffbd70,rimPower:1.35,bg:0xfff2e6,exposure:.92},
+ {eye:[-.55,3.06,-9.25],aim:[.56,2.27,-18.45],focus:[1.40,2.19,-17.6],fov:43,key:[-3.7,6.8,2.2],keyColor:0xfff1da,keyPower:2.8,fill:0xc2e8d9,fillPower:.70,rim:0xffd5a0,rimPower:1.05,bg:0xe5f8ec,exposure:.91},
+ {eye:[-.30,4.05,-26.9],aim:[.66,2.18,-36.2],focus:[2.35,2.05,-36.3],fov:46,key:[-3.1,7.4,3.7],keyColor:0xffdab8,keyPower:2.55,fill:0xffdfe0,fillPower:.60,rim:0xffc483,rimPower:.9,bg:0xffeae5,exposure:.91},
+ {eye:[.72,2.78,-44.8],aim:[-.57,2.06,-54.5],focus:[-2.25,1.85,-54.2],fov:43,key:[-4.1,6.1,2.5],keyColor:0xe0edff,keyPower:2.35,fill:0xaccde7,fillPower:.70,rim:0xffba69,rimPower:1.65,bg:0xe6f4ff,exposure:.92},
+ {eye:[-.55,2.84,-63.3],aim:[.58,2.14,-72.4],focus:[2.50,1.82,-72],fov:43,key:[-4.5,6.3,3.5],keyColor:0xffdfba,keyPower:2.6,fill:0xf8d4c8,fillPower:.55,rim:0xffc07e,rimPower:1.35,bg:0xffeee1,exposure:.91}
 ];
 function tangent(k,field,d){if(k===0||k===4)return 0;return (shots[k+1][field][d]-shots[k-1][field][d])*.5}
 function hermite(a,b,m0,m1,t){const t2=t*t,t3=t2*t;return (2*t3-3*t2+1)*a+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b+(t3-t2)*m1}
 function vectorAt(i,j,u,field,out){for(let d=0;d<3;d++)out.setComponent(d,hermite(shots[i][field][d],shots[j][field][d],tangent(i,field,d),tangent(j,field,d),u));return out}
 export function sampleShot(progress,aspect=1.5,mobile=false,draw=false,reduced=false,pointerX=0,pointerY=0,out={}){
- const p=clamp(progress,0,4),i=Math.min(3,Math.floor(p)),j=i+1,u=p-i,s=smooth(u),trans=Math.sin(Math.PI*u)**2,z=-18*p;
+ const raw=clamp(progress,0,4),p=reduced||draw?raw:narrativeProgress(raw),i=Math.min(3,Math.floor(p)),j=i+1,u=p-i,s=smooth(u),trans=Math.sin(Math.PI*u)**2,z=-18*p;
  const a=shots[i],b=shots[j],eye=out.eye||new T.Vector3(),aim=out.aim||new T.Vector3(),focus=out.focus||new T.Vector3();
  vectorAt(i,j,u,'eye',eye);vectorAt(i,j,u,'aim',aim);vectorAt(i,j,u,'focus',focus);
  // Move through the center of the gallery opening; near the exhibits, reframe asymmetrically.
  eye.x*=1-.72*trans;aim.x*=1-.78*trans;aim.z-=.90*trans;eye.y+=.19*trans;
- let fov=mix(a.fov,b.fov,s)+5*trans;
+ // Look ahead into the next room before its title appears; return to the exhibit's focal plane at the station.
+ const lead=Math.sin(Math.PI*u)**2;aim.x+=lead*[.40,.38,-.58,.45][i];focus.x+=lead*[.30,.23,-.40,.25][i];focus.z-=lead*1.25;
+ let fov=mix(a.fov,b.fov,s)+7*trans;
  if(mobile){const focal=[2.25,1.8,2.35,-2.25,2.5],fx=mix(focal[i],focal[j],s)*(1-.82*trans);eye.x=fx;aim.x=fx;eye.y=mix(i===2?3.65:3.1,j===2?3.65:3.1,s);eye.z=z+Math.max(12.3,5.9/aspect);aim.z=z-.2;aim.y=3.95;fov=58}
  if(draw){const fx=mobile?2.35:.54;eye.set(mobile?2.35:-.30,mobile?4.7:4.6,-36+Math.max(mobile?10.4:8.5,mobile?4.8/aspect:0));aim.set(fx,mobile?2.3:1.65,-35.9);focus.set(2.35,1.57,-35.9);fov=mobile?58:48}
  if(!reduced&&!draw){eye.x+=pointerX*.22;eye.y+=pointerY*.12;aim.x+=pointerX*.08}
- out.eye=eye;out.aim=aim;out.focus=focus;out.fov=fov;out.z=z;out.transition=trans;out.exposure=mix(a.exposure,b.exposure,s);
+ out.eye=eye;out.aim=aim;out.focus=focus;out.fov=fov;out.z=z;out.transition=trans;out.narrative=p;out.exposure=mix(a.exposure,b.exposure,s);
  for(const [name,k] of [['background','bg'],['keyColor','keyColor'],['fillColor','fill'],['rimColor','rim']]){const c=out[name]||new T.Color();c.setHex(a[k]).lerp(new T.Color(b[k]),s);out[name]=c}
  out.key=out.key||new T.Vector3();out.key.set(...a.key).lerp(new T.Vector3(...b.key),s);out.key.z+=z;out.keyPower=mix(a.keyPower,b.keyPower,s);out.fillPower=mix(a.fillPower,b.fillPower,s);out.rimPower=mix(a.rimPower,b.rimPower,s);return out
 }

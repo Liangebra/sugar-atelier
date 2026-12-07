@@ -40,3 +40,8 @@ body.no-webgl .tool-hint{display:none}
 
 /* The cinema finish is confined to the scene, never the typography. */
 .chapter:before{background:linear-gradient(90deg,#faf8f5ed 0%,#faf8f5ca 17%,#faf8f561 32%,#faf8f500 49%)}.digital:before{background:linear-gradient(270deg,#faf8f5ed 0%,#faf8f5ca 17%,#faf8f561 32%,#faf8f500 49%)}@media(max-width:700px){.chapter:before,.digital:before{background:linear-gradient(180deg,#faf8f5f2 0%,#faf8f5dc 22%,#faf8f54a 42%,#faf8f500 59%)}}
+
+/* Chromatic, editorial art direction. The copy reveals in layers, not as an independent panel. */
+:root{--accent:#ed645d;--paper:#fffbf5;--ink:#29282c}.kicker,.quiet-action,.memory-note{color:#b14245}.copy{opacity:1;transform:none}.copy h1,.copy h2,.copy .english{opacity:var(--visibility,1);transform:translateY(calc((1 - var(--visibility,1))*18px))}.copy .kicker,.copy .intro{opacity:var(--caption-reveal,1);transform:translateY(calc((1 - var(--caption-reveal,1))*12px))}.copy .action,.copy .tools,.copy .quiet-action,.copy .tool-hint,.copy .memory-note{opacity:var(--detail-reveal,1)}.chapter:before{background:linear-gradient(90deg,#fffbf5e8 0%,#fffbf5ba 18%,#fffbf54b 34%,#fffbf500 50%)}.digital:before{background:linear-gradient(270deg,#f5faffed 0%,#f5faffbf 18%,#f5faff4d 34%,#f5faff00 50%)}.workshop:before{background:linear-gradient(90deg,#fff6efe8 0%,#fff6efbf 18%,#fff6ef50 34%,#fff6ef00 52%)}.action:hover{background:#c84e50}.header-cta:hover{background:#c84e50}
+@media(max-width:700px){.chapter:before,.digital:before,.workshop:before{background:linear-gradient(180deg,#fffbf5f0 0%,#fffbf5cf 22%,#fffbf540 42%,#fffbf500 62%)}}
+@media(prefers-reduced-motion:reduce){.copy h1,.copy h2,.copy .english,.copy .kicker,.copy .intro{transform:none}}
