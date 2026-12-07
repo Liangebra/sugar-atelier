@@ -2,6 +2,7 @@ import * as T from 'three';
 // Smooth signed-distance approximation with polynomial blends. Marching tetrahedra
 // produces a shared indexed surface, with field-gradient normals and reusable geometry.
 const cache=new Map();
+export function registerSculptMeshes(entries){for(const [key,geometry] of entries){if(!cache.has(key))cache.set(key,geometry)}}
 const mix=(a,b,h)=>a+(b-a)*h;
 function smoothMin(a,b,k){const h=Math.max(0,Math.min(1,.5+.5*(b-a)/k));return mix(b,a,h)-k*h*(1-h)}
 function ell(x,y,z,e){const [cx,cy,cz,rx,ry,rz,angle=0]=e;const a=x-cx,b=y-cy,c=z-cz,co=Math.cos(angle),si=Math.sin(angle),xx=co*a+si*b,yy=-si*a+co*b;const k0=Math.hypot(xx/rx,yy/ry,c/rz),k1=Math.hypot(xx/(rx*rx),yy/(ry*ry),c/(rz*rz));return k1<1e-8?-Math.min(rx,ry,rz):k0*(k0-1)/k1}

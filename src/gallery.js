@@ -91,7 +91,7 @@ function sugarPortal(p,x,y,z){const g=group(p,x,y,z);
  const path=sugarArchPath(),ribbon=flowingTube(g,gold,120,10);
  // A narrow filament follows the same sculpted stream rather than tracing an independent circle.
  const tangent=new T.Vector3();const sample=(u,t,o)=>{path.getPointAt(u,o);path.getTangentAt(u,tangent);const w=sugarArchProfile(u).width,n=new T.Vector3(-tangent.y,tangent.x,0).normalize();o.addScaledVector(n,w*.62);o.z+=.095*Math.sin(Math.PI*u);o.y=Math.max(.035,o.y);};
- return {g,update(t){ribbon.update(sample,u=>.018+.013*Math.sin(Math.PI*u),t)}}
+ ribbon.update(sample,u=>.018+.013*Math.sin(Math.PI*u),0);return {g,update(){}}
 }
 function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<4;i++)ball(g,C.white,(i-1.5)*.35,.12*Math.sin(i*1.5),0,.37,.25+.07*(i%2),.27);return g}
 export const stations=[0,-18,-36,-54,-72];

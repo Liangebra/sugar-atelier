@@ -3,6 +3,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
 import {startBrandParticles} from './brand-particles.js';
+import {loadSculptPack} from './sculpt-pack.js';
 import {loadMemory,saveMemory} from './kinetics.js';
 import {sampleShot,createLighting,installGroundLight,createCinemaPass,titleVisibility} from './cinematography.js';
 window.sugarBootPhase?.('scene');const startup=performance.now();
@@ -23,7 +24,10 @@ function readScroll(){
 window.addEventListener('scroll',readScroll,{passive:true});window.addEventListener('resize',readScroll);readScroll();
 let failed=false,firstFrame=false;function fail(error){if(failed)return;failed=true;console.error('Sugar Atelier 3D:',error);clearTimeout(window.sugarBootTimer);document.body.dataset.renderMode='error';setDraw(false);const reason=/context lost/i.test(String(error))?'context-lost':/webgl|context/i.test(String(error))?'webgl':'scene';const message=reason==='webgl'?'无法建立 WebGL 2 渲染环境，请重新加载或检查浏览器硬件加速。':reason==='context-lost'?'三维渲染环境已中断，请重新加载。':'三维场景初始化失败，请重新加载。';window.sugarBootError?.(message,reason)}
 function openGallery(){if(firstFrame||failed)return;firstFrame=true;window.sugarBootReady?.();delete document.body.dataset.bootReason;clearTimeout(window.sugarBootTimer);const opening=$('#opening');$('#opening-retry').hidden=true;document.body.dataset.boot='ready';setTimeout(()=>{if(document.body.dataset.boot==='ready')opening.hidden=true},reduced?0:500)}
-try{
+async function start(){try{
+ const pack=loadSculptPack(window.sugarSculptFetch).then(ok=>{document.body.dataset.sculptPack=ok?'loaded':'unavailable';return ok});
+ // Optional exact meshes never block startup by more than a short grace period.
+ const baked=await Promise.race([pack,new Promise(resolve=>setTimeout(()=>resolve(false),450))]);document.body.dataset.sculptSource=baked?'baked':'procedural';
  const canvas=$('#world'),foregroundCanvas=$('#foreground');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:new URL(location.href).searchParams.has('_bootTry')?'default':'high-performance',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.40,Math.sqrt(2100000/Math.max(1,innerWidth*innerHeight))));renderer.transmissionResolutionScale=.75;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=.88;renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0xfaf3ec);scene.fog=new T.Fog(0xfaf3ec,18,42);
@@ -67,10 +71,11 @@ try{
   scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
   gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX,shot.narrative);
   if(cinema){try{cinema.render(scene,camera,shot,drawMode,reduced)}catch(error){renderer.setRenderTarget(null);cinema.dispose();cinema=null;renderer.render(scene,camera)}}else renderer.render(scene,camera);
-  canvas.dataset.narrative=shot.narrative.toFixed(3);canvas.dataset.settled=String(Math.abs(scrollNow-scrollTarget)<.025);canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragonState.awakening.toFixed(3);canvas.dataset.growth=gallery.dragonState.growth.toFixed(3);canvas.dataset.builtStations=gallery.builtStations.join(',');canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.sugarPulses=String(gallery.flowPulses);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
+  canvas.dataset.narrative=shot.narrative.toFixed(3);canvas.dataset.settled=String(Math.abs(scrollNow-scrollTarget)<.025);canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragonState.awakening.toFixed(3);canvas.dataset.growth=gallery.dragonState.growth.toFixed(3);canvas.dataset.dragonGpu=String(!!gallery.dragonState.gpuTube);canvas.dataset.builtStations=gallery.builtStations.join(',');canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.sugarPulses=String(gallery.flowPulses);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
   if(firstFrame&&!editorialOnly&&performance.now()-readyAt>1200)initForeground();if(frontRenderer&&front){try{front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode,camera.position.z);frontRenderer.render(frontScene,camera)}catch(error){console.warn('Optional foreground render:',error);frontRenderer.dispose();frontRenderer=null;front=null;foregroundCanvas.hidden=true}}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode='full';if(!firstFrame){renderer.getContext().flush();document.body.dataset.firstFrameMs=String(Math.round(performance.now()-startup));document.body.dataset.firstFrameStations=gallery.builtStations.join(',');readyAt=performance.now();requestAnimationFrame(openGallery)}requestAnimationFrame(frame)
  }catch(error){fail(error)}}
  engine={gallery};window.sugarBootPhase?.('render');if(window.sugarStartAtHome)window.scrollTo({top:0,behavior:'instant'});readScroll();scrollNow=scrollTarget;frame();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(new Error('WebGL context lost'))});
-}catch(error){fail(error)}
+}catch(error){fail(error)}}
+start();

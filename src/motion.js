@@ -23,6 +23,35 @@ export function flowingTube(parent,material,segments=96,sides=12){
  }
  return {mesh,update};
 }
+// The GPU expands each transported ring into surface vertices. CPU updates only
+// the center, radius and two basis vectors per ring (including the shadow pass).
+export function gpuFlowingTube(parent,material,segments=96,sides=12){
+ const width=segments+1,count=width*(sides+1),positions=new Float32Array(count*3),normals=new Float32Array(count*3),uv=new Float32Array(count*2),ring=new Float32Array(count),cs=new Float32Array(count*2),indices=[];
+ for(let i=0;i<width;i++)for(let j=0;j<=sides;j++){const k=i*(sides+1)+j,a=j/sides*TAU;uv[k*2]=i/segments;uv[k*2+1]=j/sides;ring[k]=i;cs[k*2]=Math.cos(a);cs[k*2+1]=Math.sin(a);normals[k*3+1]=1;if(i<segments&&j<sides){const b=k+sides+1;indices.push(k,k+1,b,k+1,b+1,b)}}
+ const data=new Float32Array(width*3*4),texture=new T.DataTexture(data,width,3,T.RGBAFormat,T.FloatType);texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;texture.needsUpdate=true;
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('normal',new T.BufferAttribute(normals,3));geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('sugarRing',new T.BufferAttribute(ring,1));geo.setAttribute('sugarCS',new T.BufferAttribute(cs,2));geo.setIndex(indices);geo.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),8);
+ const header=`
+ uniform sampler2D sugarFrames;
+ uniform float sugarWidth;
+ attribute float sugarRing;
+ attribute vec2 sugarCS;
+ vec4 sugarRead(float row){return texture2D(sugarFrames,vec2((sugarRing+.5)/sugarWidth,(row+.5)/3.));}
+ vec3 sugarRadial(){return normalize(sugarRead(1.).xyz*sugarCS.x+sugarRead(2.).xyz*sugarCS.y);}
+ `;
+ function patch(mat,withNormal){mat.onBeforeCompile=shader=>{shader.uniforms.sugarFrames={value:texture};shader.uniforms.sugarWidth={value:width};shader.vertexShader=header+shader.vertexShader;
+  if(withNormal)shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=sugarRadial();');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 sugarCenter=sugarRead(0.); transformed=sugarCenter.xyz+sugarRadial()*sugarCenter.w;');
+ };mat.customProgramCacheKey=()=>withNormal?'sugar-frame-surface-v1':'sugar-frame-depth-v1';return mat}
+ const surface=patch(material.clone(),true),mesh=new T.Mesh(geo,surface);mesh.customDepthMaterial=patch(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),false);mesh.frustumCulled=false;mesh.castShadow=true;mesh.userData.gpuTube=true;parent.add(mesh);
+ const p=new T.Vector3(),q=new T.Vector3(),tangent=new T.Vector3(),normal=new T.Vector3(),binormal=new T.Vector3(),prev=new T.Vector3();
+ function update(sample,radius,time,progress=1){const visibleSegments=Math.floor(clamp01(progress)*segments);geo.setDrawRange(0,visibleSegments*sides*6);mesh.visible=visibleSegments>0;
+  for(let i=0;i<width;i++){const u=i/segments;sample(u,time,p);sample(Math.min(1,u+.001),time,q);if(i===segments){sample(u-.001,time,q);tangent.subVectors(p,q)}else tangent.subVectors(q,p);tangent.normalize();
+   if(i===0)normal.crossVectors(tangent,Math.abs(tangent.y)>.95?forward:up).normalize();else normal.copy(prev).addScaledVector(tangent,-prev.dot(tangent)).normalize();prev.copy(normal);binormal.crossVectors(tangent,normal).normalize();
+   data.set([p.x,p.y,p.z,radius(u,time)],i*4);data.set([normal.x,normal.y,normal.z,0],(width+i)*4);data.set([binormal.x,binormal.y,binormal.z,0],(2*width+i)*4)
+  }texture.needsUpdate=true;
+ }
+ return {mesh,update,frames:texture}
+}
 function line(parent,coords,r,mat=solidSugar){const curve=new T.CatmullRomCurve3(coords.map(p=>new T.Vector3(...p)));const m=new T.Mesh(new T.TubeGeometry(curve,32,r,10),mat);parent.add(m);return m}
 function goldFish(parent){
  const fish=new T.Group();parent.add(fish);
@@ -33,7 +62,7 @@ function goldFish(parent){
 }
 export function makeLivingDragon(parent){
  const root=new T.Group();parent.add(root);root.position.y=1.85;
- const body=flowingTube(root,sugar,112,16);
+ const body=gpuFlowingTube(root,sugar,112,16);root.userData.gpuTube=true;
  let volume=1;
  const sample=(u,t,out)=>{const flat=Math.sin(u*TAU*1.35+.4)*(.52+.12*u),live=Math.sin(u*TAU*1.55-t*1.6)*(.45+.18*u)+.20*Math.sin(t*.7+u*4);return out.set((u-.5)*4.25,flat+(live-flat)*volume,volume*Math.cos(u*TAU*1.5-t*1.2)*.68)};
  const radius=(u)=>.035+volume*(.18*Math.pow(Math.sin(Math.PI*Math.min(.92,u)),.63)+.045*u);
