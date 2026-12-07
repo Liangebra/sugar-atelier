@@ -29,10 +29,10 @@ export function makeTactile(mesh){
 // Position-based viscoelastic strand: fixed-step Verlet, compliant distance constraints,
 // gravity, damped velocities and anchored endpoints. This is not a volumetric fluid solver.
 export class SugarStrand{
- constructor(count=19){this.count=count;this.points=Array.from({length:count},()=>new T.Vector3());this.previous=this.points.map(()=>new T.Vector3());this.a=new T.Vector3();this.b=new T.Vector3();this.acc=0;this.ready=false;this.impulse=0;this.tmp=new T.Vector3();this.delta=new T.Vector3()}
+ constructor(count=19){this.count=count;this.points=Array.from({length:count},()=>new T.Vector3());this.previous=this.points.map(()=>new T.Vector3());this.a=new T.Vector3();this.b=new T.Vector3();this.acc=0;this.ready=false;this.impulse=0;this.pulses=0;this.queued=0;this.tmp=new T.Vector3();this.delta=new T.Vector3()}
  reset(a,b){this.a.copy(a);this.b.copy(b);for(let i=0;i<this.count;i++){this.points[i].lerpVectors(a,b,i/(this.count-1));this.previous[i].copy(this.points[i])}this.ready=true;this.acc=0;this.impulse=0}
- pluck(strength=1){if(!this.ready)return;const i=Math.floor(this.count*.48);this.previous[i].z-=.05*clamp(strength,-2,2);this.previous[i].x+=.035*strength;this.impulse=1}
- update(a,b,dt,reduced=false){if(!this.ready||reduced)this.reset(a,b);this.a.copy(a);this.b.copy(b);if(reduced)return;this.acc=Math.min(.08,this.acc+Math.max(0,dt));const h=1/120;
+ pluck(strength=1){if(!this.ready){this.queued=strength;return;}const i=Math.floor(this.count*.48);this.previous[i].z-=.05*clamp(strength,-2,2);this.previous[i].x+=.035*strength;this.impulse=1;this.pulses++}
+ update(a,b,dt,reduced=false){if(!this.ready||reduced)this.reset(a,b);if(this.queued&&!reduced){const strength=this.queued;this.queued=0;this.pluck(strength)}this.a.copy(a);this.b.copy(b);if(reduced)return;this.acc=Math.min(.08,this.acc+Math.max(0,dt));const h=1/120;
   while(this.acc>=h){this.acc-=h;this.step(h)}this.impulse=Math.max(0,this.impulse-dt*.85)
  }
  step(h){const p=this.points,prev=this.previous,last=this.count-1,rest=this.a.distanceTo(this.b)/last*1.085;

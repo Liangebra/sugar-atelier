@@ -139,7 +139,7 @@ export function buildGallery(scene,{seed=1}={}){
  function pluckSugar(){ensure(2);sugarFlow?.pluck()}
  ensure(0);
  return {rooms,objects,updates,ensure,get builtCount(){return built.size},get builtStations(){return [...built].sort()},get art(){ensure(2);return art},get artGroup(){ensure(2);return artGroup},get dragon(){ensure(3);return dragon},get dragonState(){return dragon?.root.userData||{awakening:0,growth:0}},setMemory,touchFlower,pressFlower,touchSugar,pluckSugar,
- get contactDepth(){return contactDepth},get flowImpulse(){return sugarFlow?.strand.impulse||0},get memoryReveal(){return memoryReveal},
+ get contactDepth(){return contactDepth},get flowImpulse(){return sugarFlow?.strand.impulse||0},get flowPulses(){return sugarFlow?.strand.pulses||0},get memoryReveal(){return memoryReveal},
  update(index,t,dt,progress=index,reduced=false,pointer=0,narrative=progress){
   ensure(index);ensure(Math.round(narrative));if(progress>.15&&progress<3.9){const next=Math.ceil(progress);if(next!==index)ensure(next)}
   const target=progress<2.5?0:ease((progress-2.5)/.5);awakening=reduced?1:advance(awakening,target,dt,3.5);
