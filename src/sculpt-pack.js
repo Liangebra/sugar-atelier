@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {registerSculptMeshes} from './sculpt.js';
 // Keep the exact float32 attributes and original index precision from the sculptor.
-export const sculptKeys=['round-face-v12-true','round-face-v12-false','hair-v14-true','hair-v14-false','garment-true','garment-false','hand','sugar-stream-v14'];
-const magic=0x31475553,align=n=>(n+3)&~3;
+export const sculptKeys=['round-face-v12-true','round-face-v12-false','hair-v14-true','hair-v14-false','garment-true','garment-false','hand','sugar-stream-v15-extended'];
+const magic=0x32475553,align=n=>(n+3)&~3;
 export function encodeSculptPack(meshes){
  if(meshes.length!==sculptKeys.length)throw Error('Unexpected sculpture count');
  let size=8;for(const g of meshes)size+=12+g.attributes.position.count*32+align(g.index.array.byteLength);

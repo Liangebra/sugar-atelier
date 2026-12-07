@@ -11,3 +11,5 @@ for(let i=0;i<=400;i++){const p=i/100,s=sampleShot(p,.46,true);assert(s.eye.toAr
 
 import {guidePose,portraitFrame,familyPose} from '../src/storyboard.js';
 for(let i=0;i<=100;i++){const g=guidePose(i/100);assert(Object.values(g).every(Number.isFinite));if(Math.abs(g.z+7.5)<.6)assert(Math.abs(g.x)+1.4*g.scale<3.85)}assert.equal(guidePose(1).z,-17.6);assert(portraitFrame(.46,0,1,0).distance>portraitFrame(.46,2,3,0).distance);assert(familyPose(1,'guide',1).reach>familyPose(1,'guide',0).reach);console.log('Guide passage clearance and family pose tests passed.');
+
+import {PerspectiveCamera,Vector3} from 'three';import {sugarArchPath} from '../src/sculpt.js';const stream=sugarArchPath(),origin=new Vector3(2.25,0,-.9);for(const [aspect,mobile] of [[1.33,false],[1.56,false],[2.35,false],[.46,true]]){const shot=sampleShot(0,aspect,mobile),cam=new PerspectiveCamera(shot.fov,aspect,.1,65);cam.position.copy(shot.eye);cam.lookAt(shot.aim);cam.updateMatrixWorld(true);const start=stream.getPointAt(0).add(origin).project(cam);assert(start.x<-1||start.y<-1,'foreground endpoint must exit the frame');}console.log('Extended sugar stream leaves desktop and portrait framing.');

@@ -60,14 +60,39 @@ export function handGeometry(){return sculpt('hand',[[0,0,0,.095,.085,.105],[-.0
 // Broad, asymmetrical ribbon arch, closed in cross-section, with hand-poured variation.
 // A single asymmetrical sugar stream: floor, rising fold, canopy, descending
 // fold and floor inlay. The profile is wide and shallow, not a circular pipe.
+// One continuous stroke: off-camera foreground, raised canopy, floor inlay
+// through the first doorway, and into the next gallery. World origin (2.25,0,-.9).
 export function sugarArchPath(){return new T.CatmullRomCurve3([
- [-2.75,.10,2.35],[-2.32,.23,1.18],[-2.30,1.27,.60],[-1.94,2.79,.27],[-.83,3.89,-.06],[.57,4.03,-.34],[1.89,3.15,-.68],[2.56,1.68,-1.22],[2.61,.16,-2.18],[1.49,.063,-3.47],[-1.47,.055,-5.10]
+ [-10.70,.058,8.10],[-7.15,.067,6.65],[-4.65,.082,4.45],[-3.20,.095,2.85],
+ [-2.75,.10,2.35],[-2.32,.23,1.18],[-2.30,1.27,.60],[-1.94,2.79,.27],[-.83,3.89,-.06],[.57,4.03,-.34],[1.89,3.15,-.68],[2.56,1.68,-1.22],[2.61,.16,-2.18],[1.49,.063,-3.47],[-1.47,.055,-5.10],
+ [-1.87,.045,-6.10],[-2.41,.045,-7.10],[-2.13,.045,-10.10],[-1.90,.045,-13.10],[-2.25,.045,-21.10]
  ].map(v=>new T.Vector3(...v)),false,'centripetal')}
-export function sugarArchProfile(u){const a=Math.sin(Math.PI*u);return {width:.055+.45*Math.pow(Math.max(0,a),1.3)+.10*Math.sin(3*Math.PI*u)**2,depth:.026+.15*a*a}}
-export function sugarArchGeometry(){const key='sugar-stream-v14';if(cache.has(key))return cache.get(key);
- const curve=sugarArchPath(),n=156,m=32,positions=[],uv=[],indices=[],centers=[];
- for(let i=0;i<=n;i++){const u=i/n,c=curve.getPointAt(u),t=curve.getTangentAt(u),normal=new T.Vector3(-t.y,t.x,0);if(normal.lengthSq()<1e-6)normal.set(1,0,0);normal.normalize();const binormal=t.clone().cross(normal).normalize(),{width,depth}=sugarArchProfile(u);centers.push(c);
-  for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,w=width*(1+.14*Math.sin(2*b+u*11));const v=c.clone().addScaledVector(normal,w*Math.cos(b)).addScaledVector(binormal,depth*Math.sin(b));v.y=Math.max(.012,v.y);positions.push(v.x,v.y,v.z);uv.push(u,j/m);if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;indices.push(k,k+1,l,k+1,l+1,l)}}}
- for(const i of [0,n]){const center=positions.length/3,c=centers[i];positions.push(c.x,c.y,c.z);uv.push(i/n,.5);for(let j=0;j<m;j++){const k=i*(m+1)+j;if(i===0)indices.push(center,k+1,k);else indices.push(center,k,k+1)}}
+const smooth01=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+// Thickness follows the height of the stream, not its fraction of total length:
+// extending the floor trail must not flatten or swell the original canopy.
+export function sugarArchProfile(u,height){const y=height??sugarArchPath().getPointAt(u).y,raised=smooth01((y-.10)/1.30),crown=smooth01((y-.4)/3.4);
+ const tail=smooth01((u-.70)/.30),width=(.085+.31*raised+.14*crown)*(1-tail)+.026*tail,depth=(.025+.09*raised+.065*crown)*(1-tail)+.026*tail;
+ return {width,depth}
+}
+// Shared frame and cross-section for the broad sculpture and the accompanying
+// filament. On the floor the wide dimension lies horizontally; in the arch it
+// follows the arch plane. Preserve the handedness through transitions.
+export function sugarArchFrames(curve=sugarArchPath(),n=300){
+ const frames=[],previous=new T.Vector3();
+ for(let i=0;i<=n;i++){const u=i/n,c=curve.getPointAt(u),t=curve.getTangentAt(u),w=smooth01((c.y-.12)/.8);
+  const ref=new T.Vector3(0,1-w,w),normal=ref.cross(t);
+  if(normal.lengthSq()<1e-7)normal.copy(i?previous:new T.Vector3(1,0,0));
+  normal.addScaledVector(t,-normal.dot(t));
+  if(normal.lengthSq()<1e-7)normal.set(1,0,0).addScaledVector(t,-t.x);
+  if(normal.lengthSq()<1e-7)normal.set(0,0,1).addScaledVector(t,-t.z);
+  normal.normalize();if(i&&normal.dot(previous)<0)normal.negate();previous.copy(normal);
+  frames.push({u,c,normal,binormal:t.clone().cross(normal).normalize(),...sugarArchProfile(u,c.y)})
+ }return frames
+}
+export function sugarArchGeometry(){const key='sugar-stream-v15-extended';if(cache.has(key))return cache.get(key);
+ const n=300,m=32,positions=[],uv=[],indices=[],frames=sugarArchFrames(sugarArchPath(),n);
+ for(let i=0;i<=n;i++){const {u,c,normal,binormal,width,depth}=frames[i];
+  for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,w=width*(1+.10*Math.sin(2*b+u*11));const v=c.clone().addScaledVector(normal,w*Math.cos(b)).addScaledVector(binormal,depth*Math.sin(b));v.y=Math.max(.012,v.y);positions.push(v.x,v.y,v.z);uv.push(u,j/m);if(i<n&&j<m){const k=i*(m+1)+j,l=k+m+1;indices.push(k,k+1,l,k+1,l+1,l)}}}
+ for(const i of [0,n]){const center=positions.length/3,c=frames[i].c;positions.push(c.x,c.y,c.z);uv.push(i/n,.5);for(let j=0;j<m;j++){const k=i*(m+1)+j;if(i===0)indices.push(center,k+1,k);else indices.push(center,k,k+1)}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();cache.set(key,g);return g
 }

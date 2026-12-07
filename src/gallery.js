@@ -7,7 +7,7 @@ import {ease,advance,sanitizePaths} from './kinetics.js';
 import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
 import {makeFusion} from './fusion.js';
 import {guidePose,familyPose} from './storyboard.js';
-import {faceGeometry,faceSurfaceZ,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry,sugarArchPath,sugarArchProfile} from './sculpt.js';
+import {faceGeometry,faceSurfaceZ,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry,sugarArchPath,sugarArchFrames} from './sculpt.js';
 const C={white:0xfff5e7,plaster:0xf6d4ae,cream:0xffe8c5,peach:0xff9b72,coral:0xe95c31,mint:0x7eaf69,leaf:0x4d8b4e,blue:0x68c1f5,lilac:0xe8c6a2,wood:0xc7905b,skin:0xffcda2,hair:0x503025,ink:0x29201d,amber:0xffa514};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
 const gold=new T.MeshPhysicalMaterial({color:0xff9609,roughness:.12,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xe77902),attenuationDistance:.78,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
@@ -88,10 +88,13 @@ function room(scene,z,col){const g=group(scene,0,0,z);arch(g,-7.5,col,3.85);for(
 function sugarPortal(p,x,y,z){const g=group(p,x,y,z);
  const material=amber.clone();material.color.setHex(0xffbd42);material.roughness=.095;material.thickness=.34;material.transmission=.62;material.attenuationColor.setHex(0xffb52d);material.attenuationDistance=1.65;
  const portal=mesh(g,sugarArchGeometry(),material);portal.castShadow=false;
- const path=sugarArchPath(),ribbon=flowingTube(g,gold,120,10);
- // A narrow filament follows the same sculpted stream rather than tracing an independent circle.
- const tangent=new T.Vector3();const sample=(u,t,o)=>{path.getPointAt(u,o);path.getTangentAt(u,tangent);const w=sugarArchProfile(u).width,n=new T.Vector3(-tangent.y,tangent.x,0).normalize();o.addScaledVector(n,w*.62);o.z+=.095*Math.sin(Math.PI*u);o.y=Math.max(.035,o.y);};
- ribbon.update(sample,u=>.018+.013*Math.sin(Math.PI*u),0);return {g,update(){}}
+ const frames=sugarArchFrames(sugarArchPath(),300);
+ // The secondary filament follows the same continuous frame. It thins into
+ // the next room's single floor inlay instead of ending as a separate object.
+ const points=frames.map(({u,c,normal,binormal,width,depth})=>{const p=c.clone().addScaledVector(normal,width*.62).addScaledVector(binormal,depth*.42);p.y=Math.max(.036,p.y);return p});
+ const ribbon=flowingTube(g,gold,300,10);
+ const sample=(u,t,o)=>{const v=u*(points.length-1),i=Math.min(points.length-2,Math.floor(v));o.lerpVectors(points[i],points[i+1],v-i)};
+ ribbon.update(sample,u=>.011+.019*Math.sin(Math.PI*u)**2,0);return {g,update(){}}
 }
 function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<4;i++)ball(g,C.white,(i-1.5)*.35,.12*Math.sin(i*1.5),0,.37,.25+.07*(i%2),.27);return g}
 export const stations=[0,-18,-36,-54,-72];
@@ -100,7 +103,7 @@ export function buildGallery(scene,{seed=1}={}){
  for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xffe2bd,0xbce4fa,0xffdcb7,0x8bc6f0,0xffe1c0][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
  // One thin floor inlay continues the opening sugar trail through the museum.
  // Keep it beneath the sightline and outside the interactive drawing surface.
- for(let i=0;i<4;i++){const p=rooms[i],line=tube(p,[[i===0?.78:0,.055,i===0?-6:-4],[i===0?.38:.78,.045,i===0?-7:-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,clay(0xe9a55b));line.castShadow=false;}
+ for(let i=1;i<4;i++){const p=rooms[i],line=tube(p,[[0,.045,-4],[.78,.045,-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,gold);line.castShadow=false;}
  let art,artGroup,memoryRoot,customMemory,defaultMemory,dragon;
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
  builders[0]=()=>{const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);portal.g.scale.set(1,1,1);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
