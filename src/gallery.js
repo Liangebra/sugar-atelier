@@ -4,6 +4,7 @@ import {clay,glass,sugar,solidSugar,sculptedSphere,sculptedPetal} from './materi
 import {flowingTube,makeLivingDragon} from './motion.js';
 import {createDrawing} from './worlds.js';
 import {ease,advance,sanitizePaths} from './kinetics.js';
+import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
 import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
 const C={white:0xfaf3e9,plaster:0xf6eade,cream:0xfdf6e9,peach:0xf4b7a4,coral:0xe77e60,mint:0xa9c8b0,leaf:0x83a892,blue:0xb5d7e3,lilac:0xd1c6df,wood:0xd1a383,skin:0xf3c6a4,hair:0x523a31,ink:0x302724,amber:0xf6a237};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
@@ -91,16 +92,16 @@ function sugarPortal(p,x,y,z){const g=group(p,x,y,z);
 }
 function cloud(p,x,y,z,s){const g=group(p,x,y,z);g.scale.setScalar(s);for(let i=0;i<4;i++)ball(g,C.white,(i-1.5)*.35,.12*Math.sin(i*1.5),0,.37,.25+.07*(i%2),.27);return g}
 export const stations=[0,-18,-36,-54,-72];
-export function buildGallery(scene){
- const rooms=[],updates=[],objects=[];const floor=mesh(scene,new T.PlaneGeometry(30,120),C.white,0,-.015,-35,false);floor.rotation.x=-Math.PI/2;
+export function buildGallery(scene,{seed=1}={}){
+ const rooms=[],updates=[],objects=[],tactile=[],phase=sessionPhase(seed);let sugarFlow,contactDepth=0;const floor=mesh(scene,new T.PlaneGeometry(30,120),C.white,0,-.015,-35,false);floor.rotation.x=-Math.PI/2;
  for(let i=0;i<stations.length;i++){rooms.push(room(scene,stations[i],[0xf4e8dc,0xe9eee5,0xf5e6de,0xe5eff3,0xf5e9de][i]));objects.push(group(scene,0,0,stations[i]));updates.push([])}
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
- {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);updates[0].push(t=>portal.update(t));const b=butterfly(p,3.95,3.42,1.0,.80);b.g.rotation.z=.24;updates[0].push(t=>{b.update(t);b.g.position.y=3.42+.13*Math.sin(t*.8)});
+ {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);updates[0].push(t=>portal.update(t));const b=butterfly(p,3.95,3.42,1.0,.80);b.g.rotation.z=.24;updates[0].push(t=>{b.update(t);b.g.position.y=3.42+.13*Math.sin(t*.8+phase)});
  const visitor=person(p,-.36,0,1.40,1.22,{child:true,shirt:C.mint,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push(t=>visitor.update(t));
  branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
  {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04),b=butterfly(a.g,0,a.y+1.08,0,.85);let lean=0;updates[1].push((t,dt,state)=>{lean=advance(lean,state.pointer,dt,4);b.update(t*.7);b.g.rotation.z=.065*lean;b.g.scale.set(.85*(1+.025*lean),.85*(1-.025*lean),.85)});const fbase=pedestal(p,4.0,-.5,.65,.78,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
- const high=pedestal(p,3.05,-3.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.45,C.coral);floral.rotation.z=.22;
+ const high=pedestal(p,3.05,-2.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.65,C.coral);floral.rotation.z=.22;for(const pet of floral.children.slice(0,5)){const controller=makeTactile(pet);pet.userData.tactile=controller;tactile.push(controller)}updates[1].push((t,dt,state)=>{contactDepth=0;for(const item of tactile)contactDepth=Math.max(contactDepth,item.update(dt,state.reduced));floral.rotation.z=.22+.025*Math.sin(t*.8+phase)});
  const stand=pedestal(p,-.15,-2.8,.48,.55,C.peach);branch(stand.g,0,stand.y,0,.72);}
  // 03 Workshop: a real drawable plate on the table, with two sculpted people.
  let art,artGroup,memoryRoot,customMemory,defaultMemory;
@@ -109,15 +110,36 @@ export function buildGallery(scene){
  artGroup=group(tray,0,0,0);artGroup.scale.set(.68,1,.68);art=createDrawing(artGroup);art.template('butterfly');
  const mom=person(table,-.96,.22,-1.23,1.52,{shirt:C.coral,hair:'bun'});mom.g.rotation.y=.22;mom.g.rotation.x=.085;const child=person(table,.78,.48,-1.21,1.19,{child:true,shirt:C.mint});child.g.rotation.y=-.23;child.g.rotation.x=.09;box(table,C.mint,.78,.22,-1.23,.72,.43,.72,.12);updates[2].push(t=>{mom.update(t);child.update(t+.3)});
  const pot=group(table,1.61,1.36,.49);cyl(pot,C.peach,0,.19,0,.20,.38);for(let i=0;i<5;i++){const tool=cyl(pot,C.wood,(i-2)*.049,.47,0,.017,.65);tool.rotation.z=(i-2)*.12}
- const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;const flow=flowingTube(table,gold,60,10);updates[2].push(t=>{spoon.position.y=1.78+.06*Math.sin(t);flow.update((u,tt,o)=>o.set(-1.52+u*.43+.025*Math.sin(u*10-tt*2),spoon.position.y-u*.38,.53-u*.27),u=>.016+.008*Math.sin(Math.PI*u),t)});}
+ const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;sugarFlow=makeSugarFlow(table,gold);sugarFlow.mesh.userData.sugarFlow=true;bowl.userData.sugarFlow=true;updates[2].push((t,dt,state)=>{spoon.position.y=1.87+.065*Math.sin(t*.9+phase);sugarFlow.update(t,dt,spoon.position.y,state.reduced)});}
  // 04 Digital world: a continuous deforming body, not a rigid spinning model.
  let dragon;
  {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt,state)=>dragon.update(t,dt,state.awakening,state.reduced));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
  // 05 Memory: a warm sculpted family scene inside a clear amber-tinted dome.
- {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);defaultMemory=b.g;memoryRoot=group(globe,.19,1.15,.91);customMemory=group(memoryRoot);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65);memoryRoot.rotation.y=.10*Math.sin(t*.8);memoryRoot.position.y=1.15+.045*Math.sin(t)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
- let awakening=0;const memoryMaterial=new T.MeshStandardMaterial({color:0xd98b28,roughness:.27,metalness:.12});
- function setMemory(paths){for(const o of [...customMemory.children]){o.geometry.dispose();customMemory.remove(o)}const data=sanitizePaths(paths);defaultMemory.visible=!data.length;for(const stroke of data){const pts=stroke.map(([x,z])=>new T.Vector3(x*.29,-z*.29,.025));const curve=new T.CatmullRomCurve3(pts);const o=new T.Mesh(new T.TubeGeometry(curve,Math.min(120,Math.max(12,pts.length*2)),.019,7,false),memoryMaterial);customMemory.add(o)}return data.length}
- return {rooms,objects,updates,art,artGroup,dragon,setMemory,update(index,t,dt,progress=index,reduced=false,pointer=0){const target=progress<2.5?0:ease((progress-2.5)/.5);awakening=reduced?1:advance(awakening,target,dt,3.5);const state={awakening,reduced,pointer};for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt,state)}}}
+ {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);defaultMemory=b.g;memoryRoot=group(globe,.19,1.15,.91);customMemory=group(memoryRoot);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65);memoryRoot.rotation.y=.10*Math.sin(t*.8+phase);memoryRoot.position.y=1.15+.045*Math.sin(t+phase)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
+ let awakening=0,memoryReveal=0;const memoryMaterial=new T.MeshStandardMaterial({color:0xd98b28,roughness:.27,metalness:.12});
+ const memories=[];
+ function setMemory(paths){
+  for(const o of [...customMemory.children]){o.geometry.dispose();customMemory.remove(o)}memories.length=0;memoryReveal=0;
+  const data=sanitizePaths(paths);defaultMemory.visible=!data.length;
+  for(const stroke of data){const pts=stroke.filter((p,i)=>i===0||Math.hypot(p[0]-stroke[i-1][0],p[1]-stroke[i-1][1])>.0001).map(([x,z])=>new T.Vector3(x*.29,-z*.29,.025));if(pts.length<2)continue;
+   const curve=new T.CatmullRomCurve3(pts),tube=flowingTube(customMemory,memoryMaterial,Math.min(72,Math.max(12,pts.length)),8),v=new T.Vector3();
+   memories.push({tube,curve,v});tube.update((u,t,o)=>curve.getPoint(u,o),()=>.019,0,0)
+  }defaultMemory.visible=!memories.length;return memories.length
+ }
+ function touchFlower(hit){if(hit?.object.userData.tactile){const c=hit.object.userData.tactile;c.press(hit.object.worldToLocal(hit.point.clone()));return true}return false}
+ function pressFlower(){if(tactile[0])tactile[0].press(new T.Vector3(0,0,.60))}
+ function touchSugar(hit){if(hit?.object.userData.sugarFlow){sugarFlow.pluck();return true}return false}
+ function pluckSugar(){sugarFlow?.pluck()}
+ return {rooms,objects,updates,art,artGroup,dragon,setMemory,touchFlower,pressFlower,touchSugar,pluckSugar,
+ get contactDepth(){return contactDepth},get flowImpulse(){return sugarFlow?.strand.impulse||0},get memoryReveal(){return memoryReveal},
+ update(index,t,dt,progress=index,reduced=false,pointer=0){
+  const target=progress<2.5?0:ease((progress-2.5)/.5);awakening=reduced?1:advance(awakening,target,dt,3.5);
+  const state={awakening,reduced,pointer};for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt,state)}
+  if(index>=3&&memories.length){memoryReveal=reduced?1:advance(memoryReveal,progress>=3.55?1:0,dt,2.8);if(Math.abs(memoryReveal-1)<.002)memoryReveal=1;
+   for(const {tube,curve} of memories)tube.update((u,time,o)=>{curve.getPoint(u,o);o.z+=.14*memoryReveal*Math.sin(o.x*3.7+time*.75+phase)*Math.cos(o.y*2.4)},()=>.019,t,memoryReveal)
+  }else if(index<3)memoryReveal=0;
+ }}
+
 }
 // A single foreground sugar curl crosses the visual edge of the typography in the entrance.
 // It is rendered in a transparent second layer so the overlap is true 3D perspective.

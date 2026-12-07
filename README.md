@@ -18,3 +18,5 @@ npm test
 GitHub Pages deploys the built frontend on main. Brand copy is independent from service integration.
 
 Version 0.6 adds indexed implicit-surface sculpting with gradient normals for connected face, hair, garment and hand meshes, and an asymmetrical sugar arch.
+
+0.8: Local mesh indentation with damped spring recovery, a constrained Verlet sugar strand, animated visitor-made sugar sculpture and session-local motion phases. The strand models a filament, not a full volumetric fluid. No visitor data is transmitted; drawing collection stays in browser storage.
