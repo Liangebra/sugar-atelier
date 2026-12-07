@@ -8,6 +8,7 @@ import {loadMemory,saveMemory} from './kinetics.js';
 import {sampleShot,createLighting,installGroundLight,createCinemaPass,titleVisibility} from './cinematography.js';
 window.sugarBootPhase?.('scene');const startup=performance.now();
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
+const header=$('.header'),editorial=$('#offerings');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=0,scrollTarget=0,scrollNow=0,drawMode=false,stroke=false,engine=null,timer;
 function notice(s){$('#notice').textContent=s;$('#notice').classList.add('show');clearTimeout(timer);timer=setTimeout(()=>$('#notice').classList.remove('show'),2100)}
@@ -16,7 +17,9 @@ function readScroll(){
  const y=window.scrollY,offsets=sections.map(s=>s.offsetTop);let k=0;while(k<offsets.length-1&&y>=offsets[k+1])k++;
  const frac=k===offsets.length-1?0:Math.max(0,Math.min(1,(y-offsets[k])/(offsets[k+1]-offsets[k])));
  scrollTarget=k+frac;active=Math.min(4,Math.round(scrollTarget));document.body.dataset.activeChapter=String(active);
- nav.forEach((n,i)=>{if(i===active)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')});
+ const editorialNav=editorial.getBoundingClientRect().top<=header.offsetHeight;
+ document.body.dataset.headerMode=editorialNav?'editorial':'gallery';
+ nav.forEach((n,i)=>{if(!editorialNav&&i===active)n.setAttribute('aria-current','location');else n.removeAttribute('aria-current')});
  sections.forEach((s,i)=>{const v=titleVisibility(scrollTarget,i,reduced);s.style.setProperty('--visibility',String(v));s.style.setProperty('--caption-reveal',String(reduced?1:Math.pow(v,1.55)));s.style.setProperty('--detail-reveal',String(reduced?1:Math.pow(v,2.25)))});
  if(active!==2&&drawMode)setDraw(false);
  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);document.documentElement.style.setProperty('--progress',Math.min(100,y/max*100)+'%')
