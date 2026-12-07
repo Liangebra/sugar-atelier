@@ -7,6 +7,7 @@
 - Five real-time Three.js worlds
 - Procedural sculpting, tactile materials, physically based sugar transmission and environment lighting
 - Cannon-es rigid-body simulation, collision, impulse and spring dragging
+- Deformable amber ribbons and articulated sugar dragon, cinematic portal transitions
 - Sugar art drawing and SVG export
 - Keyboard, touch, reduced-motion and WebGL fallback
 
