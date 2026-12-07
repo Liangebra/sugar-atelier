@@ -64,36 +64,22 @@ body.drawing #world-wrap{pointer-events:auto;z-index:3}body.drawing #world{touch
 @media(max-width:850px){.editorial-craft-photo{grid-column:auto}.editorial-family-photo img,.editorial-family-photo figcaption{grid-column:2/13}.editorial-future-photo img,.editorial-future-photo figcaption{grid-column:1/12}}
 @media(max-width:600px){.editorial-photo{display:block}.editorial-lead-photo img{height:155px;object-position:65% center}.editorial-family-photo img,.editorial-future-photo img{height:195px}.editorial-photo figcaption,.editorial-craft-photo figcaption{font-size:9px}}
 
-/* The editorial long-read begins with a real, opaque navigation bar. The 3D
-   gallery keeps its existing open, fading header. No changes to renderer. */
-.header{border-bottom:1px solid transparent}
-body[data-header-mode="editorial"] .header{background:#263e4c;border-bottom-color:#182f3d;box-shadow:0 3px 12px #182f3d20;pointer-events:auto;color:#fffaf3;--accent:#ffc46b}
-body[data-header-mode="editorial"] .header nav a{color:#fffaf3}
-body[data-header-mode="editorial"] .header nav a:hover{border-bottom-color:var(--accent)}
-body[data-header-mode="editorial"] .header nav a:focus-visible{outline-offset:2px}
-@media(max-width:700px){body[data-header-mode="editorial"] .header{background:#263e4c;border-bottom-color:#182f3d}body[data-header-mode="editorial"] .header nav{min-width:0}.brand-editorial,.editorial-section{scroll-margin-top:96px}}
-
-/* Small editorial gestures: no layout shift, no JavaScript, no extra render pass. */
-.header nav a,.header nav a[aria-current],body[data-header-mode="editorial"] .header nav a:hover{position:relative;border-bottom-color:transparent;transition:color .22s ease,transform .22s ease}
-.header nav a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left center;transition:transform .26s cubic-bezier(.2,.75,.25,1);pointer-events:none}
-.header nav a[aria-current]::after,.header nav a:focus-visible::after{transform:scaleX(1)}
-.header nav a:focus-visible{color:var(--accent);outline-offset:2px}
-.header-cta{transition:background .22s ease,transform .22s ease}
-.header-cta span{display:inline-block;transition:transform .22s ease}
-.header nav a:hover,body[data-header-mode="editorial"] .header nav a:hover{color:var(--accent)}
-.header nav a:hover::after{transform:scaleX(1)}
-.header-cta:hover span{transform:translate(2px,-2px)}
-/* Keep the actual hit target stationary; animation belongs to its decoration.
-   Do not depend on hover/pointer media-query reporting in hybrid browsers. */
-.header nav a:active{transform:translateY(0)}
-@media(prefers-reduced-motion:reduce){.header nav a,.header nav a::after,.header-cta,.header-cta span{transition:none!important;animation:none!important}.header nav a:hover,.header-cta:hover,.header-cta:hover span{transform:none}}
-
-/* Deep slate-blue navigation is distinct from the cream editorial canvas. */
+/* A distinct editorial header with stable hit targets and immediate contrast.
+   Use separate state selectors so neither inherited nor animated text colors
+   can obscure the response under a heavily loaded WebGL compositor. */
+.header{border-bottom:1px solid transparent;--nav-ink:#292522;--nav-highlight:#c96139}
+body[data-header-mode="editorial"] .header{background:#263e4c;border-bottom-color:#182f3d;box-shadow:0 3px 12px #182f3d20;pointer-events:auto;color:#fffaf3;--accent:#ffc46b;--nav-ink:#fffaf3;--nav-highlight:#ffc46b}
+.header nav a,.header nav a[aria-current]{position:relative;border-bottom-color:transparent;pointer-events:auto;color:var(--nav-ink);transition:none}
+.header nav a::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:2px;background:var(--nav-highlight);transform:scaleX(0);transform-origin:left center;pointer-events:none;transition:none}
+.header nav a[aria-current]::after,.header nav a:focus-visible::after,.header nav a:hover::after{transform:scaleX(1)}
+.header nav a:hover,.header nav a:focus-visible{color:#c96139;cursor:pointer}
+body[data-header-mode="editorial"] .header nav a:hover,body[data-header-mode="editorial"] .header nav a:focus-visible{color:#ffc46b}
+.header nav a:focus-visible{outline-offset:2px}
+.header-cta span{display:inline-block;transition:transform .2s ease}
+.header-cta:hover span,.header-cta:focus-visible span{transform:translate(2px,-2px)}
 body[data-header-mode="editorial"] .header .brand svg{color:#ffc46b}
 body[data-header-mode="editorial"] .header-cta{background:#f5c27e;color:#263e4c}
 body[data-header-mode="editorial"] .header-cta:hover,body[data-header-mode="editorial"] .header-cta:focus-visible{background:#ffda9c;color:#182f3d}
-body[data-header-mode="editorial"] .header nav a:focus-visible{color:#ffc46b;outline-color:#ffc46b}
 body[data-header-mode="editorial"] .header a:focus-visible{outline-color:#ffc46b}
-
-.header nav a{pointer-events:auto}.header nav a:hover{cursor:pointer}
-body[data-header-mode="editorial"] .header nav a:hover{color:#ffc46b}
+@media(max-width:700px){body[data-header-mode="editorial"] .header nav{min-width:0}.brand-editorial,.editorial-section{scroll-margin-top:96px}}
+@media(prefers-reduced-motion:reduce){.header-cta span{transition:none!important;transform:none!important}}
