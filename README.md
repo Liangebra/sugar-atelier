@@ -2,23 +2,18 @@
 
 一滴糖里的世界 / A World in a Drop of Sugar
 
-交互式品牌艺术网站。以超现实主义空间、局部极繁主义细节和程序化黏土微缩模型，讲述 AI + 糖画亲子体验的构想。
+以超现实空间、手工黏土雕塑与琥珀糖画讲述非遗和亲子陪伴的品牌交互网站。
 
-## 体验
-- 五个实时 Three.js 场景：糖滴、原野、工坊、苏醒、记忆。
-- 点击物体、拖动改变视角、滚动或章节导航切换场景。
-- 工坊图案、自由绘制、清空与 SVG 导出。
-- 移动端触摸、键盘导航、减少动态效果偏好及 WebGL 不可用时的文字降级。
-- 声音默认关闭，用户主动开启。
+- Five real-time Three.js worlds
+- Procedural sculpting, tactile materials, physically based sugar transmission and environment lighting
+- Cannon-es rigid-body simulation, collision, impulse and spring dragging
+- Sugar art drawing and SVG export
+- Keyboard, touch, reduced-motion and WebGL fallback
 
-## 本地运行
 ```sh
 npm install
 npm run dev
 npm run build
 ```
 
-GitHub Pages 通过 GitHub Actions 从 main 自动部署。
-
-## 范围
-当前版本是品牌交互原型：程序化图案并非 AI 生成，三维展示并非真实 AR 扫描，暂无预约、支付、用户上传、SS-Net 安全系统或后端。课程及合作为项目构想，不表示已经商业运营。申报书和个人信息不进入公开仓库。
+GitHub Actions deploys the Vite build to Pages. This repository contains the public frontend. Future service integration belongs behind the interaction layer, independently of the brand copy.
