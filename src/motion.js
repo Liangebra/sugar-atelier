@@ -7,8 +7,8 @@ function orb(parent,mat,x,y,z,sx,sy=sx,sz=sx){const m=new T.Mesh(geo,mat);m.posi
 // rather than remaining in a fixed plane; positions/normals are updated without allocations.
 export function flowingTube(parent,material,segments=96,sides=12){
  const count=(segments+1)*(sides+1),positions=new Float32Array(count*3),normals=new Float32Array(count*3),uv=new Float32Array(count*2),indices=[];
- for(let i=0;i<=segments;i++)for(let j=0;j<=sides;j++){let k=i*(sides+1)+j;uv[k*2]=i/segments;uv[k*2+1]=j/sides;if(i<segments&&j<sides){let b=k+sides+1;indices.push(k,b,k+1,k+1,b,b+1)}}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(normals,3).setUsage(T.DynamicDrawUsage));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(indices);
+ for(let i=0;i<=segments;i++)for(let j=0;j<=sides;j++){let k=i*(sides+1)+j;uv[k*2]=i/segments;uv[k*2+1]=j/sides;if(i<segments&&j<sides){let b=k+sides+1;indices.push(k,k+1,b,k+1,b+1,b)}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(normals,3).setUsage(T.DynamicDrawUsage));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(indices);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),8);
  const mesh=new T.Mesh(g,material);mesh.castShadow=true;mesh.frustumCulled=false;parent.add(mesh);
  const p=new T.Vector3(),q=new T.Vector3(),tangent=new T.Vector3(),normal=new T.Vector3(),binormal=new T.Vector3(),radial=new T.Vector3(),prev=new T.Vector3();
  function update(sample,radius,time){
