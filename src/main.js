@@ -2,6 +2,7 @@ import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
+import {startFallback} from './fallback.js';
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=0,scrollTarget=0,scrollNow=0,drawMode=false,stroke=false,engine=null,timer;
@@ -17,18 +18,21 @@ function readScroll(){
  const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);document.documentElement.style.setProperty('--progress',Math.min(100,y/max*100)+'%')
 }
 window.addEventListener('scroll',readScroll,{passive:true});window.addEventListener('resize',readScroll);readScroll();
+let failed=false;function fail(error){if(failed)return;failed=true;console.warn('Sugar Atelier: compatibility renderer',error);document.body.classList.add('no-webgl');document.body.dataset.renderMode='2d';setDraw(false);startFallback(()=>scrollTarget,reduced)}
+const params=new URLSearchParams(location.search);const lite=innerWidth<=700||matchMedia('(pointer: coarse)').matches||((navigator.deviceMemory||8)<=4)||params.get('render')==='lite';
 try{
+ if(params.get('render')==='2d')throw new Error('Compatibility mode selected');
  const canvas=$('#world'),foregroundCanvas=$('#foreground');
- const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;renderer.outputColorSpace=T.SRGBColorSpace;
+ const renderer=new T.WebGLRenderer({canvas,antialias:!lite,powerPreference:lite?'low-power':'high-performance',failIfMajorPerformanceCaveat:false});renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1:1.55));renderer.shadowMap.enabled=!lite;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10;renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color(0xfaf3ec);scene.fog=new T.Fog(0xfaf3ec,14,38);
  const camera=new T.PerspectiveCamera(48,1,.1,65);
- const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.035);scene.environment=env.texture;scene.environmentIntensity=.85;room.dispose();pmrem.dispose();
+ if(!lite){const pmrem=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.035);scene.environment=env.texture;scene.environmentIntensity=.85;room.dispose();pmrem.dispose();}
  scene.add(new T.HemisphereLight(0xfff9f4,0xc6c8d6,2.5));
  const sun=new T.DirectionalLight(0xffe8d5,3.2);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
  const fill=new T.DirectionalLight(0xe5f5ff,1.4);scene.add(fill,fill.target);
- const gallery=buildGallery(scene);
+ const gallery=buildGallery(scene);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
  let frontRenderer=null,frontScene=null,front=null;
- if(innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=1.10;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
+ if(!lite&&innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=1.10;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
  const mobile=()=>innerWidth<=700;
  function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=mobile()?58:48;camera.updateProjectionMatrix();frontRenderer?.setSize(w,h,false)}window.addEventListener('resize',resize);resize();
  const ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),0),point=new T.Vector3(),artOrigin=new T.Vector3();
@@ -43,7 +47,7 @@ try{
  const camPositions=[[-.8,2.85,9.3],[-.75,3.15,9.5],[-.5,3.65,8.7],[.65,2.95,9.5],[-.65,2.9,8.8]];
  const aims=[[.2,2.2,-.5],[.2,2.15,-.5],[.2,1.9,-.4],[-.1,2.0,-.5],[.2,1.95,-.4]];
  const lerp=(a,b,x)=>a+(b-a)*x;
- function frame(){
+ function frame(){if(failed)return;try{
   const dt=Math.min(clock.getDelta(),.05),t=reduced?0:clock.elapsedTime;scrollNow+= (scrollTarget-scrollNow)*(reduced||drawMode?1:Math.min(1,dt*7.5));
   const i=Math.min(4,Math.floor(scrollNow)),j=Math.min(4,i+1),f=scrollNow-i,s=f*f*(3-2*f),z=lerp(stations[i],stations[j],f);
   const a=camPositions[i],b=camPositions[j],c=aims[i],d=aims[j],isMobile=mobile();
@@ -54,8 +58,8 @@ try{
   sun.position.set(-5,9,z+5);sun.target.position.set(1,0,z);fill.position.set(6,4,z-4);fill.target.position.set(0,1,z);
   gallery.update(Math.round(scrollNow),t,dt);renderer.render(scene,camera);
   if(frontRenderer&&front){front.update(t,scrollNow<.65&&!isMobile);frontRenderer.render(frontScene,camera)}
-  canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));requestAnimationFrame(frame)
- }
+  canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode=lite?'lite':'full';requestAnimationFrame(frame)
+ }catch(error){fail(error)}}
  engine={gallery};frame();
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.body.classList.add('no-webgl');setDraw(false)});
-}catch(error){console.error('Sugar Atelier WebGL:',error);document.body.classList.add('no-webgl')}
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(new Error('WebGL context lost'))});
+}catch(error){fail(error)}

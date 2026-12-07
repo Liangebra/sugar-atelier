@@ -15,3 +15,16 @@ body.no-webgl #world-wrap{background:linear-gradient(145deg,#fce9e2,#e6eee5)}bod
 @media(max-width:900px){.header{gap:14px}.header nav{gap:15px}.header nav a{font-size:12px}.brand{font-size:18px}.header-cta{gap:9px}.chapter{grid-template-columns:repeat(12,minmax(0,1fr))}.copy{grid-column:1/7}.digital .copy{grid-column:7/13}}
 @media(max-width:700px){:root{--pad:22px}.header{height:90px;grid-template-columns:1fr auto;gap:0;padding:10px var(--pad) 0;background:linear-gradient(#faf8f5f5,#faf8f5e8 78%,#faf8f500)}.header .brand{grid-column:1;grid-row:1;font-size:17px}.brand svg{width:29px;height:29px}.header-cta{grid-column:2;grid-row:1;font-size:11px;padding:9px 12px}.header nav{grid-column:1/-1;grid-row:2;gap:clamp(10px,3.4vw,21px);overflow-x:auto;scrollbar-width:none}.header nav a{font-size:11px;padding:9px 0 8px}.chapter{min-height:max(100svh,670px);display:block;padding:112px var(--pad) 50px}.copy,.digital .copy{max-width:92%;position:relative}.chapter:before,.digital:before{background:linear-gradient(180deg,#faf8f5f0 0%,#faf8f5c9 23%,#faf8f520 48%,#faf8f500 65%)}.kicker{font-size:10px;margin-bottom:14px}h1,h2{font-size:clamp(38px,10.5vw,61px);line-height:1.06}.english{font-size:10px;margin-top:12px}.intro{font-size:13px;line-height:1.65;margin:13px 0 14px;max-width:29em}.action{padding:10px 13px;font-size:12px;min-height:36px;gap:15px}.action span{font-size:15px}.edition{top:auto;bottom:25px;font-size:9px}.scroll-cue{bottom:22px}.tools{gap:4px}.tools button{font-size:10px;padding:6px 8px}.tool-hint{font-size:10px;margin-top:8px}.offerings{padding:45px var(--pad) 25px}.service-grid{grid-template-columns:repeat(2,1fr)}.service-grid article{padding:18px 12px 18px 0;min-height:150px}.service-grid article+article{padding-left:14px}.service-grid article:nth-child(3){border-left:0;padding-left:0}.service-grid article:nth-child(n+3){border-top:1px solid #d9d6ce}.service-grid h3{font-size:22px;margin:12px 0 8px}.service-grid p{font-size:12px;margin-bottom:14px}footer{flex-wrap:wrap}footer span{order:3;width:100%}#foreground{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.copy{transform:none}}
+
+/* Progressive rendering: the museum has a visual layer before WebGL initializes. */
+#illustration-fallback{position:absolute;inset:0;overflow:hidden;background:#f8f1e8}
+#illustration-fallback img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% center;opacity:.9}
+#backup{position:absolute;inset:0;width:100%;height:100%;display:block}
+#illustration-fallback[data-ready="true"] img{visibility:hidden}
+#world{position:absolute;inset:0;opacity:0}
+body[data-render-mode="full"] #world,body[data-render-mode="lite"] #world{opacity:1}
+body[data-render-mode="full"] #illustration-fallback,body[data-render-mode="lite"] #illustration-fallback{display:none}
+body.no-webgl #world{opacity:0}body.no-webgl #illustration-fallback{display:block}
+body.no-webgl #world-wrap{background:#f8f1e8}
+body.no-webgl .tool-hint{display:none}
+@media(max-width:700px){#illustration-fallback img{object-position:50% 70%}}
