@@ -13,5 +13,14 @@ test('opening cover remains until real 3D initialization, and WebGL failure offe
  await page.goto('/',{waitUntil:'commit'});await expect(page.locator('#opening')).toBeVisible();await page.evaluate(()=>window.dispatchEvent(new ErrorEvent('error',{message:'Unrelated browser script error',error:new Error('Unrelated')})));await expect(page.locator('body')).toHaveAttribute('data-boot','loading');await expect(page.locator('#illustration-fallback')).toHaveCount(0);
  await expect(page.locator('body')).toHaveAttribute('data-boot','ready',{timeout:60000});await expect(page.locator('#opening')).toBeHidden();
  await page.unrouteAll();await page.addInitScript(()=>{const original=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(/^webgl/.test(type))return null;return original.call(this,type,...args)}});
- await page.goto('/');await expect(page.locator('body')).toHaveAttribute('data-boot','error');await expect(page.getByRole('button',{name:'重新加载'})).toBeVisible();await expect(page.locator('#illustration-fallback')).toHaveCount(0)
+ await page.goto('/?_bootTry=4');await expect(page.locator('body')).toHaveAttribute('data-boot','error');await expect(page.getByRole('button',{name:'重新加载'})).toBeVisible();await expect(page.locator('#illustration-fallback')).toHaveCount(0)
+});
+
+test('transient manifest and module failures recover automatically',async({page})=>{
+ let manifestFailures=0,moduleFailures=0;
+ await page.route('**/boot-manifest.json?*',async route=>{if(manifestFailures++===0)return route.fulfill({status:503,body:'temporary'});return route.continue()});
+ await page.route('**/assets/*.js',async route=>{if(moduleFailures++===0)return route.abort('failed');return route.continue()});
+ await page.goto('/');await expect(page.locator('body')).toHaveAttribute('data-boot','ready',{timeout:90000});
+ await expect(page.locator('#world')).toHaveAttribute('data-rendered','true');await expect(page.locator('#opening')).toBeHidden();
+ expect(manifestFailures).toBeGreaterThanOrEqual(3);expect(moduleFailures).toBeGreaterThan(1);expect(new URL(page.url()).searchParams.has('_bootTry')).toBeFalsy();
 });

@@ -1,11 +1,11 @@
 {
   "name": "sugar-atelier",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/prepare-boot.mjs",
     "preview": "vite preview",
     "test": "playwright test"
   },
