@@ -22,3 +22,5 @@ Version 0.6 adds indexed implicit-surface sculpting with gradient normals for co
 0.8: Local mesh indentation with damped spring recovery, a constrained Verlet sugar strand, animated visitor-made sugar sculpture and session-local motion phases. The strand models a filament, not a full volumetric fluid. No visitor data is transmitted; drawing collection stays in browser storage.
 
 0.9: Continuous Hermite camera path, station-specific lens and three-point light choreography, procedural contact shadows and artistic caustic patterns, desktop depth-aware postprocessing with adaptive direct rendering for mobile. Optical caustics are stylized, not ray-traced. Typography remains a separate crisp layer.
+
+A small workshop sugar sculpture uses marching cubes to rebuild a two-source implicit field at up to 15 Hz; it is a stylized fusion/separation effect, not a mass-conserving fluid solver.

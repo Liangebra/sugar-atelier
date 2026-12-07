@@ -5,6 +5,7 @@ import {flowingTube,makeLivingDragon} from './motion.js';
 import {createDrawing} from './worlds.js';
 import {ease,advance,sanitizePaths} from './kinetics.js';
 import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
+import {makeFusion} from './fusion.js';
 import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
 const C={white:0xfaf3e9,plaster:0xf6eade,cream:0xfdf6e9,peach:0xf4b7a4,coral:0xe77e60,mint:0xa9c8b0,leaf:0x83a892,blue:0xb5d7e3,lilac:0xd1c6df,wood:0xd1a383,skin:0xf3c6a4,hair:0x523a31,ink:0x302724,amber:0xf6a237};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
@@ -110,7 +111,7 @@ export function buildGallery(scene,{seed=1}={}){
  artGroup=group(tray,0,0,0);artGroup.scale.set(.68,1,.68);art=createDrawing(artGroup);art.template('butterfly');
  const mom=person(table,-.96,.22,-1.23,1.52,{shirt:C.coral,hair:'bun'});mom.g.rotation.y=.22;mom.g.rotation.x=.085;const child=person(table,.78,.48,-1.21,1.19,{child:true,shirt:C.mint});child.g.rotation.y=-.23;child.g.rotation.x=.09;box(table,C.mint,.78,.22,-1.23,.72,.43,.72,.12);updates[2].push(t=>{mom.update(t);child.update(t+.3)});
  const pot=group(table,1.61,1.36,.49);cyl(pot,C.peach,0,.19,0,.20,.38);for(let i=0;i<5;i++){const tool=cyl(pot,C.wood,(i-2)*.049,.47,0,.017,.65);tool.rotation.z=(i-2)*.12}
- const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;sugarFlow=makeSugarFlow(table,gold);sugarFlow.mesh.userData.sugarFlow=true;bowl.userData.sugarFlow=true;updates[2].push((t,dt,state)=>{spoon.position.y=1.87+.065*Math.sin(t*.9+phase);sugarFlow.update(t,dt,spoon.position.y,state.reduced)});}
+ const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;sugarFlow=makeSugarFlow(table,gold);sugarFlow.mesh.userData.sugarFlow=true;bowl.userData.sugarFlow=true;const fusion=makeFusion(table,gold);fusion.mesh.position.set(-1.12,1.51,.34);updates[2].push((t,dt,state)=>{spoon.position.y=1.87+.065*Math.sin(t*.9+phase);sugarFlow.update(t,dt,spoon.position.y,state.reduced);fusion.update(t,dt,sugarFlow.strand.impulse,state.reduced)});}
  // 04 Digital world: a continuous deforming body, not a rigid spinning model.
  let dragon;
  {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt,state)=>dragon.update(t,dt,state.awakening,state.reduced));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
