@@ -80,12 +80,11 @@ body[data-header-mode="editorial"] .header nav a:focus-visible{outline-offset:2p
 .header nav a:focus-visible{color:var(--accent);outline-offset:2px}
 .header-cta{transition:background .22s ease,transform .22s ease}
 .header-cta span{display:inline-block;transition:transform .22s ease}
-@media(hover:hover) and (pointer:fine){
- .header nav a:hover,body[data-header-mode="editorial"] .header nav a:hover{color:var(--accent);transform:translateY(-2px)}
- .header nav a:hover::after{transform:scaleX(1)}
- .header-cta:hover{transform:translateY(-2px)}
- .header-cta:hover span{transform:translate(2px,-2px)}
-}
+.header nav a:hover,body[data-header-mode="editorial"] .header nav a:hover{color:var(--accent)}
+.header nav a:hover::after{transform:scaleX(1)}
+.header-cta:hover span{transform:translate(2px,-2px)}
+/* Keep the actual hit target stationary; animation belongs to its decoration.
+   Do not depend on hover/pointer media-query reporting in hybrid browsers. */
 .header nav a:active{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.header nav a,.header nav a::after,.header-cta,.header-cta span{transition:none!important;animation:none!important}.header nav a:hover,.header-cta:hover,.header-cta:hover span{transform:none}}
 
@@ -95,3 +94,6 @@ body[data-header-mode="editorial"] .header-cta{background:#f5c27e;color:#263e4c}
 body[data-header-mode="editorial"] .header-cta:hover,body[data-header-mode="editorial"] .header-cta:focus-visible{background:#ffda9c;color:#182f3d}
 body[data-header-mode="editorial"] .header nav a:focus-visible{color:#ffc46b;outline-color:#ffc46b}
 body[data-header-mode="editorial"] .header a:focus-visible{outline-color:#ffc46b}
+
+.header nav a{pointer-events:auto}.header nav a:hover{cursor:pointer}
+body[data-header-mode="editorial"] .header nav a:hover{color:#ffc46b}
