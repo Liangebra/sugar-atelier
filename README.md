@@ -1,20 +1,18 @@
 # 智绘糖艺 · Sugar Atelier
 
-一滴糖里的世界 / A World in a Drop of Sugar
+A naturally scrolling, real-time 3D sugar-painting museum. One continuous architectural world, five spatial stations, Swiss editorial typography, translucent amber sugar and tactile sculpted clay.
 
-瑞士国际主义动态品牌海报：将文字与实时三维雕塑置于同一个构图，以克制的超现实黏土雕塑与琥珀糖画讲述非遗和亲子陪伴。每一画面只保留一个主要雕塑焦点。
-
-- Five real-time Three.js worlds
-- Procedural sculpting, tactile materials, physically based sugar transmission and environment lighting
-- Cannon-es rigid-body simulation, collision, impulse and spring dragging
-- Deformable amber ribbons and articulated sugar dragon, cinematic portal transitions
-- Sugar art drawing and SVG export
-- Keyboard, touch, reduced-motion and WebGL fallback
+- Three.js continuous scroll-driven camera, layered 3D foreground, responsive typography
+- Procedural rounded architecture, detailed clay figurines, extruded sugar butterflies, piped sugar linework, animated dragon
+- Interactive sugar plate, templates, free drawing, SVG export
+- Playwright desktop/mobile smoke tests and screenshot artifacts in GitHub Actions
 
 ```sh
 npm install
 npm run dev
 npm run build
+npx playwright install chromium
+npm test
 ```
 
-GitHub Actions deploys the Vite build to Pages. This repository contains the public frontend. Future service integration belongs behind the interaction layer, independently of the brand copy.
+GitHub Pages deploys the built frontend on main. Brand copy is independent from service integration.
