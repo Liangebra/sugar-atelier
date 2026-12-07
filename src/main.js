@@ -3,6 +3,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildGallery,makeForeground,stations} from './gallery.js';
 import './style.css';
 import {startFallback} from './fallback.js';
+import {loadMemory,saveMemory} from './kinetics.js';
 const $=s=>document.querySelector(s),sections=[...document.querySelectorAll('.chapter')],nav=[...document.querySelectorAll('.header nav a')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active=0,scrollTarget=0,scrollNow=0,drawMode=false,stroke=false,engine=null,timer;
@@ -30,7 +31,7 @@ try{
  scene.add(new T.HemisphereLight(0xfff4e6,0x9d9ba9,lite?1.75:1.15));
  const sun=new T.DirectionalLight(0xffe3c8,lite?2.8:3.1);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.5,far:35});sun.shadow.bias=-.0003;sun.shadow.normalBias=.025;scene.add(sun,sun.target);
  const fill=new T.DirectionalLight(0xe1efff,.70);scene.add(fill,fill.target);
- const gallery=buildGallery(scene);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),bumpMap:original.bumpMap||null,bumpScale:original.bumpMap?Math.min(.012,original.bumpScale||.012):0,metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
+ const gallery=buildGallery(scene);let memory=[];try{memory=loadMemory(window.localStorage)}catch{}gallery.setMemory(memory);document.body.dataset.memoryCount=String(memory.length);if(lite){const cache=new Map();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;o.receiveShadow=false;const original=o.material;if(!original||Array.isArray(original))return;if(!cache.has(original)){const transparent=(original.transmission||0)>.55;const simple=new T.MeshStandardMaterial({color:original.color||0xffffff,roughness:transparent?.25:Math.max(.28,original.roughness||.6),bumpMap:original.bumpMap||null,bumpScale:original.bumpMap?Math.min(.012,original.bumpScale||.012):0,metalness:transparent?.10:0,transparent,opacity:transparent?.38:1,depthWrite:!transparent,side:original.side});cache.set(original,simple)}o.material=cache.get(original)});}
  let frontRenderer=null,frontScene=null,front=null;
  if(!lite&&innerWidth>700){try{frontRenderer=new T.WebGLRenderer({canvas:foregroundCanvas,alpha:true,antialias:true,powerPreference:'low-power'});frontRenderer.setPixelRatio(Math.min(devicePixelRatio,1.25));frontRenderer.setClearColor(0,0);frontRenderer.toneMapping=T.ACESFilmicToneMapping;frontRenderer.toneMappingExposure=1.10;frontScene=new T.Scene();frontScene.add(new T.HemisphereLight(0xfff2dc,0x9c7a66,2.8));const key=new T.DirectionalLight(0xffe4bd,3.1);key.position.set(-4,7,5);frontScene.add(key);front=makeForeground(frontScene)}catch{frontRenderer=null}}
  const mobile=()=>innerWidth<=700;
@@ -41,7 +42,7 @@ try{
  canvas.addEventListener('pointermove',e=>{if(stroke){const p=getArtPoint(e);if(p)gallery.art.move(p)}});function end(){stroke=false;gallery.art.end()}canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
  $('#draw').onclick=()=>{if(!drawMode){const y=sections[2].offsetTop;window.scrollTo({top:y,behavior:'instant'});scrollTarget=scrollNow=2;}setDraw(!drawMode)};
  document.querySelectorAll('[data-shape]').forEach(b=>b.onclick=()=>{setDraw(false);gallery.art.template(b.dataset.shape);notice('糖画图案已生成')});
- $('#clear').onclick=()=>gallery.art.clear();$('#save').onclick=()=>{if(gallery.art.save())notice('作品已保存');else notice('先创作一幅糖画吧')};$('#awaken').onclick=()=>{gallery.dragon.excite();notice('糖画龙苏醒了')};
+ $('#clear').onclick=()=>gallery.art.clear();$('#save').onclick=()=>{if(gallery.art.save())notice('作品已保存');else notice('先创作一幅糖画吧')};$('#collect').onclick=()=>{const paths=gallery.art.snapshot();let data;try{data=saveMemory(window.localStorage,paths)}catch{data=paths}const n=gallery.setMemory(data);document.body.dataset.memoryCount=String(n);if(n){notice('你的糖画已进入记忆馆');$('#memory-note').hidden=false}else notice('先创作一幅糖画吧')};$('#memory-note').hidden=!memory.length;$('#awaken').onclick=()=>{gallery.dragon.excite();notice('糖画龙苏醒了')};
  let pointerX=0,pointerY=0;window.addEventListener('pointermove',e=>{pointerX=(e.clientX/innerWidth-.5);pointerY=(e.clientY/innerHeight-.5)},{passive:true});
  const clock=new T.Clock(),palette=[0xfaf3ec,0xeef3e9,0xf9eae4,0xe5f0f6,0xf9eee5].map(v=>new T.Color(v)),color=new T.Color();
  const camPositions=[[-.9,2.65,8.6],[-.75,2.95,8.8],[-.55,3.25,7.8],[.65,2.70,8.8],[-.65,2.8,8.0]];
@@ -56,8 +57,8 @@ try{
   const parallax=reduced||drawMode?0:1;camera.position.set(x+pointerX*.35*parallax,y+pointerY*.18*parallax,cz);camera.lookAt(tx+pointerX*.12*parallax,ty,tz);
   color.copy(palette[i]).lerp(palette[j],s);scene.background.copy(color);scene.fog.color.copy(color);
   sun.position.set(-5,7,z+3);sun.target.position.set(1,0,z);fill.position.set(6,4,z-4);fill.target.position.set(0,1,z);
-  gallery.update(Math.round(scrollNow),t,dt);renderer.render(scene,camera);
-  if(frontRenderer&&front){front.update(t,scrollNow<.65&&!isMobile);frontRenderer.render(frontScene,camera)}
+  gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX);renderer.render(scene,camera);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);
+  if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode);frontRenderer.render(frontScene,camera)}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode=lite?'lite':'full';requestAnimationFrame(frame)
  }catch(error){fail(error)}}
  engine={gallery};frame();

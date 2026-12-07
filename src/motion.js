@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {clay,sugar,solidSugar,sculptedSphere} from './materials.js';
+import {awakeningState,clamp01} from './kinetics.js';
 const TAU=Math.PI*2, up=new T.Vector3(0,1,0), forward=new T.Vector3(1,0,0);
 const geo=sculptedSphere(28);
 function orb(parent,mat,x,y,z,sx,sy=sx,sz=sx){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;parent.add(m);return m}
@@ -11,7 +12,8 @@ export function flowingTube(parent,material,segments=96,sides=12){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));g.setAttribute('normal',new T.BufferAttribute(normals,3).setUsage(T.DynamicDrawUsage));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(indices);g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),8);
  const mesh=new T.Mesh(g,material);mesh.castShadow=true;mesh.frustumCulled=false;parent.add(mesh);
  const p=new T.Vector3(),q=new T.Vector3(),tangent=new T.Vector3(),normal=new T.Vector3(),binormal=new T.Vector3(),radial=new T.Vector3(),prev=new T.Vector3();
- function update(sample,radius,time){
+ function update(sample,radius,time,progress=1){
+  progress=clamp01(progress);const visibleSegments=Math.floor(progress*segments);g.setDrawRange(0,visibleSegments*sides*6);mesh.visible=visibleSegments>0;
   for(let i=0;i<=segments;i++){const u=i/segments;sample(u,time,p);sample(Math.min(1,u+.001),time,q);if(i===segments){sample(u-.001,time,q);tangent.subVectors(p,q)}else tangent.subVectors(q,p);tangent.normalize();
    if(i===0){normal.crossVectors(tangent,Math.abs(tangent.y)>.95?forward:up).normalize()}else{normal.copy(prev).addScaledVector(tangent,-prev.dot(tangent)).normalize()}prev.copy(normal);binormal.crossVectors(tangent,normal).normalize();
    const r=radius(u,time);
@@ -32,8 +34,9 @@ function goldFish(parent){
 export function makeLivingDragon(parent){
  const root=new T.Group();parent.add(root);root.position.y=1.85;
  const body=flowingTube(root,sugar,112,16);
- const sample=(u,t,out)=>out.set((u-.5)*4.25,Math.sin(u*TAU*1.55-t*1.6)*(.45+.18*u)+.20*Math.sin(t*.7+u*4),Math.cos(u*TAU*1.5-t*1.2)*.68);
- const radius=(u)=>.027+.205*Math.pow(Math.sin(Math.PI*Math.min(.92,u)),.63)+.055*u;
+ let volume=1;
+ const sample=(u,t,out)=>{const flat=Math.sin(u*TAU*1.35+.4)*(.52+.12*u),live=Math.sin(u*TAU*1.55-t*1.6)*(.45+.18*u)+.20*Math.sin(t*.7+u*4);return out.set((u-.5)*4.25,flat+(live-flat)*volume,volume*Math.cos(u*TAU*1.5-t*1.2)*.68)};
+ const radius=(u)=>.035+volume*(.18*Math.pow(Math.sin(Math.PI*Math.min(.92,u)),.63)+.045*u);
  const head=new T.Group();root.add(head);
  orb(head,sugar,.05,0,0,.40,.30,.30);orb(head,sugar,.34,-.065,0,.31,.17,.245);orb(head,solidSugar,.18,.18,0,.25,.13,.25);orb(head,sugar,.28,-.19,0,.24,.08,.19);for(const side of [-1,1]){orb(head,clay(0x9a4d19),.55,-.01,side*.15,.043,.028,.021);orb(head,solidSugar,.04,.195,side*.16,.21,.085,.11);line(head,[[-.32,.04,side*.12],[-.45,.29,side*.20],[-.66,.35,side*.27],[-.83,.12,side*.26]],.074);line(head,[[-.23,-.16,side*.14],[-.36,-.34,side*.23],[-.53,-.39,side*.32]],.043);}
  for(const s of [-1,1]){
@@ -52,14 +55,22 @@ export function makeLivingDragon(parent){
   for(let j=0;j<3;j++)line(leg,[[.09,-.34,side*.28],[.28,-.37,side*(.18+j*.1)]],.032);
   legs.push({u,side,leg});
  }
- const p=new T.Vector3(),q=new T.Vector3(),tangent=new T.Vector3();let excitement=0;
- function update(t,dt){excitement=Math.max(0,excitement-dt*.65);const time=t+excitement*.7;body.update(sample,radius,time);sample(1,time,p);sample(.99,time,q);tangent.subVectors(p,q).normalize();head.position.copy(p);head.quaternion.setFromUnitVectors(forward,tangent);
-  for(const {u,m,side} of scales){sample(u,time,p);m.position.copy(p);if(side===0){m.position.y+=radius(u)*.91;m.rotation.z=.38}else{m.position.z+=side*radius(u)*.85;m.rotation.y=side*.55}}
-  for(const {u,side,leg} of legs){sample(u,time,p);leg.position.copy(p);leg.rotation.x=Math.sin(time*2+u*12)*.2*side}
-  root.rotation.y=.16*Math.sin(time*.55)+excitement*.30;root.position.y=1.85+.13*Math.sin(time*.9)+excitement*.28;
+ const p=new T.Vector3(),q=new T.Vector3(),tangent=new T.Vector3();let excitement=0,replay=-1;
+ function update(t,dt,progress=1,reduced=false){
+  if(replay>=0){replay+=dt/2.8;if(replay>=1)replay=-1}
+  const state=awakeningState(reduced?1:replay>=0?replay:progress);volume=state.volume;
+  excitement=Math.max(0,excitement-dt*.65);const time=t+excitement*.7;
+  body.update(sample,radius,time,state.growth);
+  sample(1,time,p);sample(.99,time,q);tangent.subVectors(p,q).normalize();head.position.copy(p);head.quaternion.setFromUnitVectors(forward,tangent);
+  head.visible=state.growth>.91;head.scale.setScalar(.12+.88*state.detail);
+  for(const {u,m,side} of scales){m.visible=state.growth>=u&&state.detail>.04;sample(u,time,p);m.position.copy(p);if(side===0){m.position.y+=radius(u)*.91;m.rotation.z=.38;m.scale.set(.07,.13,.07).multiplyScalar(state.detail)}else{m.position.z+=side*radius(u)*.85;m.rotation.y=side*.55;m.scale.set(.10,.042,.075).multiplyScalar(state.detail)}}
+  for(const {u,side,leg} of legs){leg.visible=state.growth>=u&&state.detail>.04;sample(u,time,p);leg.position.copy(p);leg.scale.setScalar(state.detail);leg.rotation.x=Math.sin(time*2+u*12)*.2*side}
+  root.rotation.y=volume*(.16*Math.sin(time*.55)+excitement*.18);root.position.y=1.85+volume*(.13*Math.sin(time*.9)+excitement*.16);
+  root.userData.awakening=state.volume;root.userData.growth=state.growth;
  }
- update(0,0);return {root,update,excite(){excitement=1.8}};
+ update(0,0);return {root,update,excite(){replay=0;excitement=1.4}};
 }
+
 export function enrichWorlds(worlds){
  const ribbon=flowingTube(worlds[2].group,sugar,72,12);ribbon.mesh.castShadow=false;
  const sample=(u,t,p)=>p.set(-1.75+u*.8+.08*Math.sin(u*7-t*2)*Math.sin(Math.PI*u),1.86-u*1.32+.09*Math.sin(t*.8),-1.32+u*.55);

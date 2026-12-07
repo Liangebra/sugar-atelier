@@ -3,6 +3,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {clay,glass,sugar,solidSugar,sculptedSphere,sculptedPetal} from './materials.js';
 import {flowingTube,makeLivingDragon} from './motion.js';
 import {createDrawing} from './worlds.js';
+import {ease,advance,sanitizePaths} from './kinetics.js';
 import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
 const C={white:0xfaf3e9,plaster:0xf6eade,cream:0xfdf6e9,peach:0xf4b7a4,coral:0xe77e60,mint:0xa9c8b0,leaf:0x83a892,blue:0xb5d7e3,lilac:0xd1c6df,wood:0xd1a383,skin:0xf3c6a4,hair:0x523a31,ink:0x302724,amber:0xf6a237};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
@@ -25,7 +26,7 @@ function curvedWing(p,sign,upper){
  const geometry=new T.ExtrudeGeometry(shape,{depth:.028,bevelEnabled:true,bevelThickness:.028,bevelSize:.022,bevelSegments:3,curveSegments:28,steps:1});mesh(wing,geometry,amber);
  const outline=shape.getPoints(70).map(v=>[v.x,v.y,.065]);tube(wing,outline,.027,gold,true);
  const veins=upper?[[[.03,.02,.067],[.34,.45,.067],[.60,.77,.067],[.91,1.08,.067]],[[.05,.01,.067],[.52,.27,.067],[.96,.37,.067],[1.27,.59,.067]],[[.40,.47,.067],[.77,.57,.067],[1.20,.78,.067]]]:[[[.04,-.04,.067],[.41,-.26,.067],[.76,-.66,.067]],[[.21,-.13,.067],[.42,-.50,.067],[.46,-.78,.067]]];
- for(const line of veins)tube(wing,line,.019,gold);return wing
+ for(const line of veins)tube(wing,line,.019,gold);for(let i=0;i<3;i++){const x=(upper?.72:.52)+i*.11,y=upper?.62+i*.075:-.44-i*.12;ball(wing,gold,x,y,.072,.046,.033,.022,false)}return wing
 }
 function butterfly(p,x,y,z,s=1){const g=group(p,x,y,z);g.scale.setScalar(s);const sides=[];for(const sign of [-1,1]){const hinge=group(g);curvedWing(hinge,sign,true);curvedWing(hinge,sign,false);sides.push({hinge,sign});tube(g,[[0,.38,0],[sign*.12,.63,0],[sign*.29,.70,0]],.025,gold);ball(g,gold,sign*.29,.70,0,.038)}
  ball(g,gold,0,.0,.06,.075,.47,.09);ball(g,gold,0,.37,.06,.10,.10,.10);return {g,update(t){for(const {hinge,sign} of sides)hinge.rotation.y=sign*(.17+.18*Math.sin(t*2.0))}}
@@ -98,11 +99,11 @@ export function buildGallery(scene){
  const visitor=person(p,-.36,0,1.40,1.22,{child:true,shirt:C.mint,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push(t=>visitor.update(t));
  branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
- {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04),b=butterfly(a.g,0,a.y+1.08,0,.85);updates[1].push(t=>b.update(t*.7));const fbase=pedestal(p,4.0,-.5,.65,.78,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
+ {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04),b=butterfly(a.g,0,a.y+1.08,0,.85);let lean=0;updates[1].push((t,dt,state)=>{lean=advance(lean,state.pointer,dt,4);b.update(t*.7);b.g.rotation.z=.065*lean;b.g.scale.set(.85*(1+.025*lean),.85*(1-.025*lean),.85)});const fbase=pedestal(p,4.0,-.5,.65,.78,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
  const high=pedestal(p,3.05,-3.0,.65,1.45,C.mint);const floral=flower(high.g,0,high.y+.63,0,1.45,C.coral);floral.rotation.z=.22;
  const stand=pedestal(p,-.15,-2.8,.48,.55,C.peach);branch(stand.g,0,stand.y,0,.72);}
  // 03 Workshop: a real drawable plate on the table, with two sculpted people.
- let art,artGroup;
+ let art,artGroup,memoryRoot,customMemory,defaultMemory;
  {const p=objects[2],table=group(p,2.35,0,0);for(const side of [-1,1])for(const zz of [-.92,.92])box(table,C.wood,side*1.68,.54,zz,.20,1.08,.20,.08);box(table,C.peach,0,1.02,0,3.85,.27,2.67,.13);box(table,C.cream,0,1.26,0,4.08,.19,2.92,.13);
  const tray=group(table,0,1.07,.10);cyl(tray,C.white,0,.34,0,1.44,.19);const rim=torus(tray,C.wood,0,.455,0,1.39,.038);rim.rotation.x=Math.PI/2;
  artGroup=group(tray,0,0,0);artGroup.scale.set(.68,1,.68);art=createDrawing(artGroup);art.template('butterfly');
@@ -111,11 +112,20 @@ export function buildGallery(scene){
  const spoon=group(table,-1.52,1.78,.53);const bowl=ball(spoon,gold,0,0,0,.24,.075,.33);tube(spoon,[[0,0,-.22],[.03,.08,-.65],[.08,.15,-1.0]],.045,C.wood);spoon.rotation.z=-.2;const flow=flowingTube(table,gold,60,10);updates[2].push(t=>{spoon.position.y=1.78+.06*Math.sin(t);flow.update((u,tt,o)=>o.set(-1.52+u*.43+.025*Math.sin(u*10-tt*2),spoon.position.y-u*.38,.53-u*.27),u=>.016+.008*Math.sin(Math.PI*u),t)});}
  // 04 Digital world: a continuous deforming body, not a rigid spinning model.
  let dragon;
- {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt)=>dragon.update(t,dt));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
+ {const p=objects[3],d=group(p,-2.25,0,-.20);dragon=makeLivingDragon(d);dragon.root.scale.setScalar(1.25);updates[3].push((t,dt,state)=>dragon.update(t,dt,state.awakening,state.reduced));const b=butterfly(p,-4.3,3.6,-1.6,.48);updates[3].push(t=>b.update(t));for(let i=0;i<3;i++){const c=cloud(p,-4.3+i*1.4,.45+i*.17,-.5-(i%2)*.9,.9);updates[3].push(t=>c.position.y=.45+i*.17+.07*Math.sin(t*.6+i))}}
  // 05 Memory: a warm sculpted family scene inside a clear amber-tinted dome.
- {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
- return {rooms,objects,updates,art,artGroup,dragon,update(index,t,dt){for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt)}}}
+ {const p=objects[4],base=pedestal(p,2.50,0,1.73,.46,C.peach);const globe=group(base.g,0,base.y,0);ball(globe,C.mint,0,.13,0,1.54,.25,1.38);const adult=person(globe,-.48,.20,.1,.94,{shirt:C.coral,hair:'bun',seated:true});adult.g.rotation.y=.18;const kid=person(globe,.51,.20,.18,.77,{child:true,shirt:C.mint,seated:true});kid.g.rotation.y=-.24;const b=butterfly(globe,.19,1.15,.72,.32);defaultMemory=b.g;memoryRoot=group(globe,.19,1.15,.91);customMemory=group(memoryRoot);updates[4].push(t=>{adult.update(t);kid.update(t+.4);b.update(t*.65);memoryRoot.rotation.y=.10*Math.sin(t*.8);memoryRoot.position.y=1.15+.045*Math.sin(t)});branch(globe,-1.03,.21,-.44,.78);const shell=ball(globe,glass,0,1.29,0,1.79,1.85,1.79,false);shell.material=glass.clone();shell.material.color.set(0xffefcf);shell.material.thickness=.16;shell.material.transmission=.97;shell.material.attenuationDistance=5;}
+ let awakening=0;const memoryMaterial=new T.MeshStandardMaterial({color:0xd98b28,roughness:.27,metalness:.12});
+ function setMemory(paths){for(const o of [...customMemory.children]){o.geometry.dispose();customMemory.remove(o)}const data=sanitizePaths(paths);defaultMemory.visible=!data.length;for(const stroke of data){const pts=stroke.map(([x,z])=>new T.Vector3(x*.29,-z*.29,.025));const curve=new T.CatmullRomCurve3(pts);const o=new T.Mesh(new T.TubeGeometry(curve,Math.min(120,Math.max(12,pts.length*2)),.019,7,false),memoryMaterial);customMemory.add(o)}return data.length}
+ return {rooms,objects,updates,art,artGroup,dragon,setMemory,update(index,t,dt,progress=index,reduced=false,pointer=0){const target=progress<2.5?0:ease((progress-2.5)/.5);awakening=reduced?1:advance(awakening,target,dt,3.5);const state={awakening,reduced,pointer};for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt,state)}}}
 }
 // A single foreground sugar curl crosses the visual edge of the typography in the entrance.
 // It is rendered in a transparent second layer so the overlap is true 3D perspective.
-export function makeForeground(scene){const g=group(scene,0,0,0);const curve=flowingTube(g,gold,48,10);curve.mesh.castShadow=false;return {g,update(t,visible){g.visible=visible;if(visible)curve.update((u,tt,o)=>o.set(-5.3+u*3.45,.12+Math.sin(u*Math.PI)*.34+.035*Math.sin(tt+u*6),3.2+u*2.15),u=>.038+.027*Math.sin(u*Math.PI),t)}}}
+export function makeForeground(scene){
+ const entrance=group(scene,0,0,0),digital=group(scene,0,0,stations[3]);const a=flowingTube(entrance,gold,48,10),b=flowingTube(digital,gold,56,10);
+ a.mesh.castShadow=b.mesh.castShadow=false;
+ return {g:entrance,update(t,progress,enabled){entrance.visible=enabled&&progress<.65;digital.visible=enabled&&Math.abs(progress-3)<.55;
+ if(entrance.visible)a.update((u,tt,o)=>o.set(-5.3+u*3.45,.12+Math.sin(u*Math.PI)*.34+.035*Math.sin(tt+u*6),3.2+u*2.15),u=>.038+.027*Math.sin(u*Math.PI),t);
+ if(digital.visible)b.update((u,tt,o)=>o.set(3.7-u*2.5,.22+.22*Math.sin(u*Math.PI)+.08*Math.sin(tt+u*5),3.8+u*.65),u=>.024+.018*Math.sin(u*Math.PI),t);
+ }};
+}
