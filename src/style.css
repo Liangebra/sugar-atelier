@@ -67,9 +67,9 @@ body.drawing #world-wrap{pointer-events:auto;z-index:3}body.drawing #world{touch
 /* Scroll-linked toolbar: keep the gallery gradient and crossfade an independent
    solid plate above it. There is no physical border on the 3D toolbar. */
 .header{
- --header-blend:0;--header-ink:0;--header-edge:0;
- --nav-ink:color-mix(in srgb,#292522,#fffaf3 calc(var(--header-ink)*100%));
- --nav-highlight:color-mix(in srgb,#c96139,#ffc46b calc(var(--header-ink)*100%));
+ --header-blend:0;--header-edge:0;
+ --nav-ink:#292522;--nav-highlight:#c96139;
+ --nav-button:#292522;--nav-button-text:#fffaf3;--nav-button-hover:#c96139;
  color:var(--nav-ink);isolation:isolate;border:0;outline:0;box-shadow:none;
 }
 .header::before{content:"";position:absolute;inset:0;background:#263e4c;opacity:var(--header-blend);z-index:-1;pointer-events:none}
@@ -85,9 +85,13 @@ body[data-header-mode="editorial"] .header{pointer-events:auto}
 .header a:focus:not(:focus-visible){outline:none;box-shadow:none}
 .header nav a:focus-visible{outline:none}
 .header .brand:focus-visible,.header .header-cta:focus-visible{outline:2px solid var(--nav-highlight);outline-offset:3px}
-.header-cta{background:color-mix(in srgb,#292522,#f5c27e calc(var(--header-blend)*100%));color:color-mix(in srgb,#fffaf3,#263e4c calc(var(--header-ink)*100%));border:0}
-.header-cta:hover,.header-cta:focus-visible{background:color-mix(in srgb,#c96139,#ffda9c calc(var(--header-blend)*100%))}
+.header-cta{background:var(--nav-button);color:var(--nav-button-text);border:0}
+.header-cta:hover,.header-cta:focus-visible{background:var(--nav-button-hover)}
 .header-cta span{display:inline-block;transition:transform .2s ease}
 .header-cta:hover span,.header-cta:focus-visible span{transform:translate(2px,-2px)}
 @media(max-width:700px){.header nav{min-width:0}.brand-editorial,.editorial-section{scroll-margin-top:96px}}
 @media(prefers-reduced-motion:reduce){.header-cta span{transition:none!important;transform:none!important}}
+
+/* Fixed endpoints keep basic hover independent of interpolation support. */
+body[data-header-mode="gallery"] .header nav a:hover,body[data-header-mode="gallery"] .header nav a:focus-visible{color:#c96139}
+body[data-header-mode="editorial"] .header nav a:hover,body[data-header-mode="editorial"] .header nav a:focus-visible{color:#ffc46b}
