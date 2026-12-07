@@ -4,3 +4,5 @@ for(const g of [faceGeometry(true),faceGeometry(false),hairGeometry(true),hairGe
  const p=g.attributes.position,n=g.attributes.normal;assert(p.count>100);assert(g.index.count>300);assert(p.array.every(Number.isFinite));assert(n.array.every(Number.isFinite));assert(g.index.array.every(i=>i<p.count));
 }
 console.log('All eight sculpture meshes valid.');
+
+import {faceSurfaceZ} from '../src/sculpt.js';for(const child of [true,false]){for(const [x,y] of [[0,-.169],[.151,.008],[-.151,.008],[.145,.128]]){const z=faceSurfaceZ(child,x,y);assert(Number.isFinite(z)&&z>.27&&z<.45)}}console.log('Facial surface anchors passed.');

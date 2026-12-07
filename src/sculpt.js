@@ -33,10 +33,10 @@ export function sculpt(key,parts,bounds,{blend=.09,detail=36,cut=null}={}){if(ca
 // Distinct adult and child silhouettes. The child is wider through the cheeks,
  // with a short chin and smaller nose, rather than a scaled adult head.
 // Round, unified clay faces. No cheek attachments or painted blush.
-export function faceGeometry(child){
- const parts=child?[[0,.004,0,.407,.397,.373],[0,-.115,.025,.342,.283,.341],[0,-.043,.350,.044,.044,.046],[-.397,-.025,-.015,.067,.092,.071],[.397,-.025,-.015,.067,.092,.071]]:[[0,.012,0,.394,.406,.363],[0,-.120,.024,.328,.285,.328],[0,-.035,.340,.046,.051,.051],[-.383,-.022,-.012,.068,.095,.070],[.383,-.022,-.012,.068,.095,.070]];
- return sculpt('round-face-v12-'+child,parts,[-.52,-.46,-.42,.52,.49,.47],{blend:.075,detail:52})
+function faceParts(child){return child?[[0,.004,0,.407,.397,.373],[0,-.115,.025,.342,.283,.341],[0,-.043,.350,.044,.044,.046],[-.397,-.025,-.015,.067,.092,.071],[.397,-.025,-.015,.067,.092,.071]]:[[0,.012,0,.394,.406,.363],[0,-.120,.024,.328,.285,.328],[0,-.035,.340,.046,.051,.051],[-.383,-.022,-.012,.068,.095,.070],[.383,-.022,-.012,.068,.095,.070]]}
+export function faceGeometry(child){return sculpt('round-face-v12-'+child,faceParts(child),[-.52,-.46,-.42,.52,.49,.47],{blend:.075,detail:52})
 }
+export function faceSurfaceZ(child,x,y){const field=fused(faceParts(child),.075);let lo=.04,hi=.47;for(let i=0;i<28;i++){const mid=(lo+hi)*.5;if(field(x,y,mid)<0)lo=mid;else hi=mid}return (lo+hi)*.5}
 export function hairGeometry(bun){const parts=[[0,.105,-.079,.432,.382,.361],[-.203,.232,.057,.228,.239,.241,.43],[.18,.254,.051,.239,.220,.243,-.43]];if(bun)parts.push([-.065,.444,-.215,.257,.228,.227]);return sculpt('round-hair-v12-'+bun,parts,[-.55,-.37,-.53,.55,.75,.43],{blend:.09,detail:48,cut:(x,y,z)=>{const hairline=.102+.19*Math.max(0,z/.37)+.045*Math.cos(x*8);const h=Math.max(0,Math.min(1,(z+.06)/.18));return mix(-.235,hairline,h*h*(3-2*h))-y}})}
 export function garmentGeometry(seated){const hip=seated?.32:.48,shoulder=seated?.88:1.15;return sculpt('garment-'+seated,[[0,hip+.12,0,.29,.22,.24],[0,(hip+shoulder)/2,0,.33,(shoulder-hip)/2+.13,.235],[-.285,shoulder-.14,.045,.13,.23,.14,-.41],[.285,shoulder-.14,.045,.13,.23,.14,.41]],[-.53,hip-.15,-.32,.53,shoulder+.20,.34],{blend:.105,detail:36})}
 export function handGeometry(){return sculpt('hand',[[0,0,0,.095,.085,.105],[-.064,.015,.048,.049,.066,.051],[.035,-.025,.064,.067,.053,.057]],[-.14,-.12,-.12,.14,.12,.15],{blend:.038,detail:26})}

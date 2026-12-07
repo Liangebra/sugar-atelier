@@ -7,7 +7,7 @@ import {ease,advance,sanitizePaths} from './kinetics.js';
 import {makeTactile,makeSugarFlow,sessionPhase} from './tactile.js';
 import {makeFusion} from './fusion.js';
 import {guidePose,familyPose} from './storyboard.js';
-import {faceGeometry,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
+import {faceGeometry,faceSurfaceZ,hairGeometry,garmentGeometry,handGeometry,sugarArchGeometry} from './sculpt.js';
 const C={white:0xfff5e7,plaster:0xf6d4ae,cream:0xffe8c5,peach:0xff9b72,coral:0xe95c31,mint:0x7eaf69,leaf:0x4d8b4e,blue:0x68c1f5,lilac:0xe8c6a2,wood:0xc7905b,skin:0xffcda2,hair:0x503025,ink:0x29201d,amber:0xffa514};
 const TAU=Math.PI*2,ballGeo=sculptedSphere(36),hiGeo=sculptedSphere(56),petalGeo=sculptedPetal();
 const gold=new T.MeshPhysicalMaterial({color:0xff9609,roughness:.12,ior:1.48,transmission:.42,thickness:.25,attenuationColor:new T.Color(0xe77902),attenuationDistance:.78,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:1.7});
@@ -55,17 +55,17 @@ function person(p,x,y,z,s,{child=false,shirt=C.mint,hair='short',seated=false}={
  box(g,0xe4c8a7,0,hip+.12,.279,.21,.13,.035,.03);
  for(const sign of [-1,1]){tube(g,[[sign*.14,shoulder+.045,.12],[sign*.15,shoulder-.1,.231],[sign*.15,hip+.44,.265]],.031,C.wood);ball(g,C.wood,sign*.14,hip+.43,.28,.025,.025,.014);tube(g,[[sign*.19,hip+.05,.275],[sign*.19,hip+.20,.280],[sign*.19,hip+.35,.275]],.008,0xc9aa8d)}
  ball(g,skinMat,0,headY-.335,0,.125,.155,.13);
- const head=group(g,0,headY,0);head.scale.setScalar(child?1.26:1.14);mesh(head,faceGeometry(child),skinMat);mesh(head,hairGeometry(hair==='bun'),hairMat);const eyes=[];
+ const head=group(g,0,headY,0);head.scale.setScalar(child?1.26:1.14);mesh(head,faceGeometry(child),skinMat);mesh(head,hairGeometry(hair==='bun'),hairMat);const eyes=[],feature=(x,y,offset=.004)=>[x,y,faceSurfaceZ(child,x,y)+offset];
  for(const sign of [-1,1]){
   // Glossy flattened bead eyes, softly rounded cheeks, and a blink rig.
-  const eye=group(head,sign*(child?.151:.140),.008,child?.348:.342);eyes.push(eye);
+  const eye=group(head,...feature(sign*(child?.151:.140),.008,.002));eyes.push(eye);
   ball(eye,dark,0,0,.009,child?.050:.045,child?.063:.055,.024,false);
   ball(eye,C.white,-.016,.023,.032,.015,.017,.007,false);
   ball(eye,C.white,.014,-.019,.033,.006,.007,.004,false);
-  tube(head,[[sign*.091,.115,.349],[sign*.145,.128,.338],[sign*.199,.113,.319]],.012,hairMat);
+  tube(head,[[sign*.091,.115],[sign*.145,.128],[sign*.199,.113]].map(([x,y])=>feature(x,y,.003)),.010,hairMat);
   // No blush or separate cheek disks: the rounded skin surface carries its own soft shadows.
  }
- tube(head,[[-.067,-.139,.352],[-.035,-.162,.354],[0,-.169,.355],[.035,-.162,.354],[.067,-.139,.352]],.012,lipMat);
+ tube(head,[[-.067,-.139],[-.035,-.162],[0,-.169],[.035,-.162],[.067,-.139]].map(([x,y])=>feature(x,y,.004)),.012,lipMat);
  // Three broad sculpted locks instead of a row of equal cylindrical strands.
  for(let i=0;i<3;i++){const v=(i-1)*.14,lock=ball(head,hairMat,v+.026,.286,.240,.112,.168,.107);lock.rotation.z=-.43+i*.12;
   const pts=[[v-.026,.382,.254],[v+.034,.313,.339],[v+.068,.237,.313]];tube(head,pts,.006,0x80574a)}
@@ -101,8 +101,8 @@ export function buildGallery(scene,{seed=1}={}){
  // Keep it beneath the sightline and outside the interactive drawing surface.
  for(let i=0;i<4;i++){const p=rooms[i],line=tube(p,[[i===0?2.8:0,.045,-4],[.78,.045,-6],[-.16,.045,-8],[.12,.045,-11],[i===3?1.3:.35,.045,-14],[0,.045,-22]],.026,clay(0xe9a55b));line.castShadow=false;}
  // 01 Entrance: a monumental amber arch, a sugar butterfly and a small visitor.
- {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
- const visitor=person(p,-.12,0,1.40,1.22,{child:true,shirt:C.cream,hair:'bun'});visitor.g.rotation.y=.46;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
+ {const p=objects[0],portal=sugarPortal(p,2.25,0,-.9);portal.g.scale.set(1.14,1.13,1.10);updates[0].push(t=>portal.update(t));guide=butterfly(scene,3.95,3.42,1.0,.80);guide.g.rotation.z=.24;
+ const visitor=person(p,.28,0,3.10,1.40,{child:true,shirt:C.cream,hair:'bun'});visitor.g.rotation.y=.71;updates[0].push((t,dt,state)=>visitor.update(t,'guide',state.reduced?0:1-ease(state.narrative/.65)));
  branch(p,5.55,0,-1.0,1.65);const leafBase=group(p,5.5,0,-.6);for(let k=0;k<4;k++){const o=ball(leafBase,k%2?C.mint:C.leaf,(k-1.5)*.25,.24+k*.11,.15,.34,.51,.21);o.rotation.z=(k-1.5)*.32}const trail=flowingTube(p,gold,86,12);updates[0].push(t=>trail.update((u,tt,o)=>o.set(2.8+Math.sin(u*8+tt*.2)*.42,.07+u*.10,4-u*8),u=>.045+.02*Math.sin(Math.PI*u),t));}
  // 02 Gallery: sugar painting motifs are made of actual extruded sugar sheets and piped lines.
  {const p=objects[1];const a=pedestal(p,1.4,.4,.78,1.04,C.plaster);const fbase=pedestal(p,4.15,-.75,.65,.72,C.cream),f=fish(fbase.g,0,fbase.y+.73,0,.88);updates[1].push(t=>f.update(t*.75));tube(fbase.g,[[0,fbase.y,0],[0,fbase.y+.63,0]],.027,C.wood);
