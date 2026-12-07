@@ -6,3 +6,5 @@ const a=sampleShot(2,.46,true,true);assert.equal(a.eye.x,2.35);assert(a.eye.y>4)
 import {Group,MeshBasicMaterial} from 'three';import {makeFusion,fusionDistance} from '../src/fusion.js';const f=makeFusion(new Group(),new MeshBasicMaterial());assert(f.mesh.geometry.drawRange.count>0);for(let i=1;i<180;i++)f.update(i/60,1/60);assert(f.mesh.geometry.drawRange.count>0);assert(fusionDistance(0)>fusionDistance(Math.PI));const midpoint=d=>2*Math.max(0,.68/(d*d+1e-6)-12);assert(midpoint(fusionDistance(0))<80);assert(midpoint(fusionDistance(Math.PI))>80);console.log('Sugar implicit field extraction passed.');
 
 for(let i=0;i<4;i++){assert.equal(narrativeProgress(i),i);assert(narrativeProgress(i+.1)<i+.1);assert(narrativeProgress(i+.9)>i+.9);assert.equal(titleVisibility(i,i),1);assert.equal(titleVisibility(i+.6,i),0)}assert.equal(narrativeProgress(4),4);console.log('Narrative pacing and layered title visibility passed.');
+
+for(let i=0;i<=400;i++){const p=i/100,s=sampleShot(p,.46,true);assert(s.eye.toArray().every(Number.isFinite));assert(s.fov===58);assert(s.eye.distanceTo(s.aim)>4)}console.log('Portrait narrative framing passed.');

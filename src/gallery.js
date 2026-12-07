@@ -135,10 +135,10 @@ export function buildGallery(scene,{seed=1}={}){
  function pluckSugar(){sugarFlow?.pluck()}
  return {rooms,objects,updates,art,artGroup,dragon,setMemory,touchFlower,pressFlower,touchSugar,pluckSugar,
  get contactDepth(){return contactDepth},get flowImpulse(){return sugarFlow?.strand.impulse||0},get memoryReveal(){return memoryReveal},
- update(index,t,dt,progress=index,reduced=false,pointer=0){
+ update(index,t,dt,progress=index,reduced=false,pointer=0,narrative=progress){
   const target=progress<2.5?0:ease((progress-2.5)/.5);awakening=reduced?1:advance(awakening,target,dt,3.5);
   // The same butterfly leads the visitor through the first doorway, then becomes the gallery exhibit.
-  const travel=ease(Math.max(0,Math.min(1,progress)));guide.g.visible=progress<1.78;guideLean=advance(guideLean,reduced?0:pointer,dt,4);guide.update(t*.85);guide.g.position.set(3.95+(1.4-3.95)*travel+.48*Math.sin(Math.PI*travel),3.42+(2.19-3.42)*travel+.24*Math.sin(Math.PI*travel)+.085*Math.sin(t*.8+phase),1+(-17.6-1)*travel);guide.g.rotation.z=.24*(1-travel)+.065*guideLean;const gs=.80+.05*travel;guide.g.scale.set(gs*(1+.025*guideLean),gs*(1-.025*guideLean),gs);
+  const travel=ease(Math.max(0,Math.min(1,narrative)));guide.g.visible=progress<1.78;guideLean=advance(guideLean,reduced?0:pointer,dt,4);guide.update(t*.85);guide.g.position.set(3.95+(1.4-3.95)*travel+.48*Math.sin(Math.PI*travel),3.42+(2.19-3.42)*travel+.24*Math.sin(Math.PI*travel)+.085*Math.sin(t*.8+phase),1+(-17.6-1)*travel);guide.g.rotation.z=.24*(1-travel)+.065*guideLean;const gs=.80+.05*travel;guide.g.scale.set(gs*(1+.025*guideLean),gs*(1-.025*guideLean),gs);
   const state={awakening,reduced,pointer};for(let i=0;i<rooms.length;i++){const visible=Math.abs(i-index)<2;rooms[i].visible=objects[i].visible=visible;if(visible)for(const fn of updates[i])fn(t,dt,state)}
   if(index>=3&&memories.length){memoryReveal=reduced?1:advance(memoryReveal,progress>=3.55?1:0,dt,2.8);if(Math.abs(memoryReveal-1)<.002)memoryReveal=1;
    for(const {tube,curve} of memories)tube.update((u,time,o)=>{curve.getPoint(u,o);o.z+=.14*memoryReveal*Math.sin(o.x*3.7+time*.75+phase)*Math.cos(o.y*2.4)},()=>.019,t,memoryReveal)
@@ -151,7 +151,10 @@ export function buildGallery(scene,{seed=1}={}){
 export function makeForeground(scene){
  const entrance=group(scene,0,0,0),digital=group(scene,0,0,stations[3]);const a=flowingTube(entrance,gold,48,10),b=flowingTube(digital,gold,56,10);
  a.mesh.castShadow=b.mesh.castShadow=false;
- return {g:entrance,update(t,progress,enabled){entrance.visible=enabled&&progress<.65;digital.visible=enabled&&Math.abs(progress-3)<.55;
+ // Re-render the actual doorway trim in front of HTML, not an arbitrary screen-space wipe.
+ const trims=stations.slice(0,4).map(z=>{const root=group(scene,0,0,z-7.5+.54),pts=[[-3.85,0,0],[-3.85,2.7,0]];for(let i=1;i<=36;i++){const a=Math.PI-i*Math.PI/36;pts.push([3.85*Math.cos(a),2.7+3.85*Math.sin(a),0])}pts.push([3.85,0,0]);const mat=new T.MeshStandardMaterial({color:C.cream,roughness:.83,transparent:true,opacity:0,depthWrite:false});const edge=tube(root,pts,.102,mat);edge.castShadow=false;root.visible=false;return {root,mat,z:z-7.5+.54}});
+ return {g:entrance,update(t,progress,enabled,cameraZ=Infinity){for(const trim of trims){const d=cameraZ-trim.z;const opacity=enabled?ease((d-.65)/1.05)*ease((12-d)/4):0;trim.root.visible=opacity>.005;trim.mat.opacity=opacity;}
+entrance.visible=enabled&&progress<.65;digital.visible=enabled&&Math.abs(progress-3)<.55;
  if(entrance.visible)a.update((u,tt,o)=>o.set(-5.3+u*3.45,.12+Math.sin(u*Math.PI)*.34+.035*Math.sin(tt+u*6),3.2+u*2.15),u=>.038+.027*Math.sin(u*Math.PI),t);
  if(digital.visible)b.update((u,tt,o)=>o.set(3.7-u*2.5,.22+.22*Math.sin(u*Math.PI)+.08*Math.sin(tt+u*5),3.8+u*.65),u=>.024+.018*Math.sin(u*Math.PI),t);
  }};

@@ -55,10 +55,10 @@ try{
   const isMobile=mobile();sampleShot(scrollNow,camera.aspect,isMobile,drawMode,reduced,pointerX,pointerY,shot);
   camera.position.copy(shot.eye);camera.lookAt(shot.aim);if(Math.abs(camera.fov-shot.fov)>.01){camera.fov=shot.fov;camera.updateProjectionMatrix()}
   scene.background.copy(shot.background);scene.fog.color.copy(shot.background);renderer.toneMappingExposure=shot.exposure;lighting.update(shot);groundLight.update(Math.round(scrollNow),t);
-  gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX);
+  gallery.update(Math.round(scrollNow),t,dt,scrollNow,reduced,reduced?0:pointerX,shot.narrative);
   if(cinema){try{cinema.render(scene,camera,shot,drawMode,reduced)}catch(error){renderer.setRenderTarget(null);cinema.dispose();cinema=null;renderer.render(scene,camera)}}else renderer.render(scene,camera);
   canvas.dataset.narrative=shot.narrative.toFixed(3);canvas.dataset.cinema=cinema?'depth':'direct';canvas.dataset.focus=(cinema?.focus||camera.position.distanceTo(shot.focus)).toFixed(2);canvas.dataset.fov=camera.fov.toFixed(2);canvas.dataset.awakening=gallery.dragon.root.userData.awakening.toFixed(3);canvas.dataset.growth=gallery.dragon.root.userData.growth.toFixed(3);canvas.dataset.clay=gallery.contactDepth.toFixed(3);canvas.dataset.sugar=gallery.flowImpulse.toFixed(3);canvas.dataset.memoryReveal=gallery.memoryReveal.toFixed(3);
-  if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode);frontRenderer.render(frontScene,camera)}
+  if(frontRenderer&&front){front.update(t,scrollNow,!isMobile&&!reduced&&!drawMode,camera.position.z);frontRenderer.render(frontScene,camera)}
   canvas.dataset.rendered='true';canvas.dataset.station=String(Math.round(scrollNow));document.body.dataset.renderMode=lite?'lite':'full';requestAnimationFrame(frame)
  }catch(error){fail(error)}}
  engine={gallery};frame();
